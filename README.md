@@ -1,0 +1,231 @@
+# RL + SIL + APF for Mobile Robot Navigation
+
+Reinforcement learning (PPO), **Self-Imitation Learning** (SIL) and **Artificial Potential Fields** (APF) for goal-reaching navigation of a differential-drive robot among obstacles, with a full ablation (RL, RL+SIL, RL+APF, RL+SIL+APF, pure APF, random policy) on a fixed held-out map suite.
+
+![trajectories](results/trajectories.png)
+
+*Held-out maps (rows) × methods (columns), training seed 0. Green: success, purple: timeout. On the U-shaped "trap" maps the APF controller stalls in its local minimum; the learned policies go around the cup.*
+
+## Motivation
+
+* **APF** (Khatib, 1986) is cheap, smooth and keeps clearance, but it is greedy: on concave obstacles the attractive and repulsive forces cancel and the robot gets stuck in a **local minimum**.
+* **Model-free RL** can learn non-greedy detours from lidar alone, but it needs many samples and it collides a lot while it learns.
+* **SIL** (Oh et al., 2018) replays the agent's own good episodes and imitates them where they did better than the critic expected, which helps with sparse/deceptive rewards and gives a principled way to use off-policy data such as APF rollouts, because the $(R-V)_+$ filter discards the bad ones automatically.
+
+This repo puts the three together, keeps each part switchable from YAML, and measures what each one contributes.
+
+## Method
+
+### Environment (`rlsilapf/envs/nav_env.py`)
+
+Unicycle (differential-drive) robot of radius $r=0.25$ m in a $10\times10$ m arena, $\Delta t = 0.2$ s:
+
+$$x_{t+1} = x_t + v_t\cos\theta_t\,\Delta t,\quad y_{t+1} = y_t + v_t\sin\theta_t\,\Delta t,\quad \theta_{t+1} = \theta_t + \omega_t\,\Delta t$$
+
+Action $a\in[-1,1]^2$ maps to $v = \tfrac{a_0+1}{2}v_{max}$ (forward only, $v_{max}=1$ m/s) and $\omega = a_1\omega_{max}$ ($\omega_{max}=2$ rad/s).
+
+Observation (29-D): 24 lidar ranges over 360° (max 4 m, normalised), goal distance / arena diagonal, $\cos$ and $\sin$ of the heading error to the goal, previous $v/v_{max}$ and $\omega/\omega_{max}$.
+
+Maps (seeded, every map checked for reachability by grid flood-fill with the robot's footprint):
+* **random**: 4–8 random circles / axis-aligned rectangles, start–goal distance ≥ 6 m;
+* **trap**: a U-shaped cup whose opening faces the start and whose closed back hides the goal (random position, size and 90° rotation, plus 0–2 distractors). Driving straight at the goal leads into the cup: the textbook APF local minimum.
+
+Training uses `mixed` maps (30 % trap). Episodes end on collision (−10), on reaching the goal within 0.4 m (+10), or are truncated after 250 steps (50 s). Dense reward:
+
+$$r_t = c_p\,(d_{t-1}-d_t) - c_{step} \;\big[+\, c_{apf}\,(\gamma\Phi(s_{t+1}) - \Phi(s_t))\big]$$
+
+with $c_p=1$, $c_{step}=0.01$, and the optional APF term described below.
+
+### Artificial Potential Field (`rlsilapf/apf.py`)
+
+With $d=\lVert p-g\rVert$ and clearance $\rho_i$ (signed distance to obstacle $i$ minus robot radius, walls included):
+
+$$U_{att}(p)=\begin{cases}\tfrac12 k_{att} d^2 & d\le d^*\\ d^* k_{att} d - \tfrac12 k_{att} {d^*}^2 & d>d^*\end{cases}\qquad
+U_{rep}(p)=\sum_{i:\rho_i\le\rho_0}\tfrac12\eta\Big(\frac1{\rho_i}-\frac1{\rho_0}\Big)^2$$
+
+$$F = -\nabla(U_{att}+U_{rep}),\qquad -\nabla U_{rep} = \sum_i \eta\Big(\frac1{\rho_i}-\frac1{\rho_0}\Big)\frac{1}{\rho_i^2}\nabla\rho_i$$
+
+($k_{att}=1$, $d^*=2$ m, $\eta=0.5$, $\rho_0=1$ m). The force is turned into unicycle commands with a heading P-controller: $e=\angle F-\theta$, $\omega = \mathrm{clip}(k_\omega e)$, $v = v_{max}\min(\lVert F\rVert/F_{sat},1)\max(\cos e,0)$. The APF uses the true obstacle geometry (classic, privileged setting); the RL policy only sees lidar.
+
+### PPO (`rlsilapf/agents/ppo.py`)
+
+Clipped-surrogate PPO, Gaussian policy with state-independent log-std, separate 2×128 tanh MLPs for actor and critic, GAE($\lambda=0.95$), $\gamma=0.99$, 16 parallel envs × 128 steps per update, 10 epochs, minibatch 512, linear LR decay, KL early stop, value bootstrapping through time-limit truncation.
+
+### Self-Imitation Learning (`rlsilapf/agents/sil.py`)
+
+Following Oh et al. (2018), every finished episode is stored with Monte-Carlo returns $R_t=\sum_k\gamma^k r_{t+k}$ in a 100k-transition FIFO buffer. After each PPO update we take 4 SIL minibatches (256) sampled with priority $\propto (R-V(s))_+^{0.6}$ and minimise
+
+$$\mathcal L^{sil} = \mathbb E\Big[-\log\pi_\theta(a\mid s)\,(R-V_\theta(s))_+\Big] + \beta^{sil}\,\mathbb E\Big[\tfrac12 (R-V_\theta(s))_+^2\Big],\qquad \beta^{sil}=0.01$$
+
+so the agent only imitates its own past actions where they did *better* than the critic expected. Priorities are refreshed with the new $(R-V)_+$ after each update.
+
+### APF integration (all toggleable in YAML)
+
+| flag | effect |
+|---|---|
+| `env.apf_shaping` | potential-based shaping (Ng et al., 1999) with $\Phi(s)=-\min(U_{rep}(s), 5)$, i.e. the repulsive field becomes a dense "keep clearance" signal (the attractive part is already the progress reward) |
+| `apf_obs` | the APF action $a_{apf}(s)$ is appended to the observation (an *advisor* the policy may follow or ignore) |
+| `residual_apf` | residual policy: $a = \mathrm{clip}(a_{apf}(s) + a_\theta, -1, 1)$ (implies the APF action in the observation) |
+| `sil.apf_demo_episodes` | the SIL buffer is seeded with N episodes of the APF controller; SIL's $(R-V)_+$ filter imitates APF where it worked and ignores its local-minimum failures. Demo env steps count against the training budget. |
+
+Ablations (`configs/`):
+
+| config | SIL | APF shaping | APF in obs | residual | APF demos |
+|---|---|---|---|---|---|
+| `ppo` (RL) | | | | | |
+| `ppo_sil` (RL+SIL) | ✓ | | | | |
+| `ppo_apf` (RL+APF) | | ✓ | ✓ | | |
+| `ppo_sil_apf` (RL+SIL+APF) | ✓ | ✓ | ✓ | | 200 |
+| `ppo_apf_residual` | | ✓ | (✓) | ✓ | |
+| `ppo_sil_apf_residual` | ✓ | ✓ | (✓) | ✓ | |
+
+## Repository layout
+
+```
+rlsilapf/
+  geometry.py        World (circles + axis-aligned rects + walls): signed distances, lidar ray casting, flood-fill reachability
+  apf.py             APF potentials, forces, force -> (v, w) controller
+  envs/nav_env.py    NavEnv (Gymnasium, registered as RobotNav-v0), map generators, APFPriorWrapper, make_env
+  agents/ppo.py      ActorCritic, PPO update, GAE, SIL update
+  agents/sil.py      SILBuffer (prioritised by (R-V)+), discounted returns, SIL loss
+  config.py          dataclass config + YAML (with `base:` inheritance) + key=value overrides
+  train.py           training loop (16 envs, truncation bootstrapping, APF demos -> SIL buffer)
+  evaluate.py        held-out evaluation suite, metrics (success/collision/timeout/path/time/SPL)
+  viz.py             matplotlib drawing (maps, trajectories, lidar, APF field)
+configs/             base.yaml + one file per ablation
+scripts/             train.py, run_ablation.py, evaluate.py, compare.py, visualize.py
+tests/               pytest suite (env dynamics, collisions, lidar, APF forces, SIL buffer/loss, configs, seeds)
+results/             tables, figures and raw logs from the runs reported below
+```
+
+## How to run
+
+Python ≥ 3.10 (tested with 3.12, CPU-only torch 2.16).
+
+```bash
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt                    # or: pip install -e .[dev]
+
+pytest -q                                          # 42 tests
+
+# one run (default 600k steps; roughly 10 min alone on one CPU core, see Limitations)
+python scripts/train.py --config configs/ppo_sil_apf.yaml --seed 0
+python scripts/train.py --config configs/ppo.yaml --set total_steps=200000 ppo.lr=1e-4   # overrides
+
+# all 6 RL variants x 3 seeds, in parallel processes (logs in runs/logs/)
+python scripts/run_ablation.py --seeds 0 1 2 --jobs 12
+
+# evaluate one policy / the APF baseline on the held-out suite
+python scripts/evaluate.py --run runs/ppo_sil_apf_s0
+python scripts/evaluate.py --apf
+
+# evaluate everything + random/APF baselines, write results/results.md, results.json, plots, logs
+python scripts/compare.py --runs runs --out results
+
+# trajectory grid, APF local-minimum figure, rollout GIF
+python scripts/visualize.py --runs runs --out results --gif ppo_sil_apf --gif-map trap:4
+```
+
+Using the environment directly:
+
+```python
+import gymnasium as gym, rlsilapf                    # importing registers RobotNav-v0
+env = gym.make("RobotNav-v0", render_mode="rgb_array")
+obs, info = env.reset(seed=0, options={"map_mode": "trap"})
+obs, r, terminated, truncated, info = env.step(env.unwrapped.apf_action())
+```
+
+## Results
+
+**Protocol.** Each RL variant was trained for 600k environment steps (for RL+SIL+APF this includes the ≈27–31k steps used to collect the 200 APF demonstrations) with training seeds 0, 1, 2 on `mixed` maps. Every policy, plus the APF controller and a uniform-random policy, was then evaluated **deterministically** (policy mean) on the **same 150 held-out maps**: 100 random + 50 trap maps whose reset seeds lie in [1 000 000, 2 000 000). Training resets use seeds `seed*10000 + k` (k < 10000), which are below that range; both facts are asserted in code (`rlsilapf/evaluate.py`, `rlsilapf/train.py`) and tested (`tests/test_config.py::test_training_and_eval_seeds_are_disjoint`). Numbers are mean ± std over the 3 training seeds. APF and random do not depend on training, so they have one entry. Path length and time are averaged over successful episodes only. SPL = success weighted by (straight-line distance / path length) (Anderson et al., 2018).
+
+Source of every number below: `results/results.md` / `results/results.json`, generated by `scripts/compare.py` (stdout in `results/logs/compare_stdout.txt`). The per-episode outcomes are in `results/logs/eval_episodes.csv`, and the training curves and stdout for each run are in `results/logs/train/<run>/`.
+
+### All maps
+
+| Method | seeds | Success % | Collision % | Timeout % | Path length [m] | Time [s] | SPL |
+|---|---|---|---|---|---|---|---|
+| Random policy | 1 | 1.3 | 98.7 | 0.0 | 7.34 | 13.70 | 0.01 |
+| APF only | 1 | 48.7 | 0.0 | 51.3 | 8.07 | 10.44 | 0.44 |
+| RL (PPO) | 3 | 82.9 ± 3.5 | 11.3 ± 2.5 | 5.8 ± 4.9 | 9.13 ± 0.11 | 9.75 ± 0.17 | 0.68 ± 0.03 |
+| RL+SIL | 3 | 83.1 ± 5.5 | 7.1 ± 1.9 | 9.8 ± 5.6 | 9.07 ± 0.19 | 11.36 ± 1.09 | 0.69 ± 0.04 |
+| RL+APF | 3 | 94.4 ± 0.6 | 2.0 ± 1.1 | 3.6 ± 0.6 | 9.90 ± 0.18 | 10.51 ± 0.31 | 0.74 ± 0.00 |
+| RL+SIL+APF | 3 | 96.0 ± 0.5 | 0.9 ± 0.8 | 3.1 ± 1.3 | 10.38 ± 0.57 | 12.40 ± 0.76 | 0.75 ± 0.02 |
+| RL+APF (residual) | 3 | 90.4 ± 2.2 | 1.3 ± 0.5 | 8.2 ± 1.9 | 10.69 ± 0.58 | 12.48 ± 0.57 | 0.69 ± 0.01 |
+| RL+SIL+APF (residual) | 3 | 53.1 ± 6.3 | 0.7 ± 0.5 | 46.2 ± 6.8 | 8.26 ± 0.32 | 10.14 ± 0.60 | 0.48 ± 0.05 |
+
+### Random maps
+
+| Method | seeds | Success % | Collision % | Timeout % | Path length [m] | Time [s] | SPL |
+|---|---|---|---|---|---|---|---|
+| Random policy | 1 | 2.0 | 98.0 | 0.0 | 7.34 | 13.70 | 0.02 |
+| APF only | 1 | 73.0 | 0.0 | 27.0 | 8.07 | 10.44 | 0.67 |
+| RL (PPO) | 3 | 82.3 ± 2.9 | 12.3 ± 1.2 | 5.3 ± 2.6 | 8.64 ± 0.03 | 9.28 ± 0.15 | 0.72 ± 0.03 |
+| RL+SIL | 3 | 87.3 ± 1.9 | 7.7 ± 2.5 | 5.0 ± 1.6 | 8.38 ± 0.03 | 10.04 ± 0.45 | 0.79 ± 0.01 |
+| RL+APF | 3 | 93.0 ± 1.4 | 3.0 ± 1.6 | 4.0 ± 0.8 | 9.24 ± 0.33 | 9.88 ± 0.46 | 0.78 ± 0.01 |
+| RL+SIL+APF | 3 | 96.3 ± 0.5 | 1.0 ± 0.8 | 2.7 ± 0.5 | 8.48 ± 0.27 | 9.67 ± 0.33 | 0.87 ± 0.01 |
+| RL+APF (residual) | 3 | 91.0 ± 1.4 | 1.7 ± 0.5 | 7.3 ± 0.9 | 8.92 ± 0.30 | 10.28 ± 1.03 | 0.79 ± 0.03 |
+| RL+SIL+APF (residual) | 3 | 77.7 ± 7.4 | 1.0 ± 0.8 | 21.3 ± 8.2 | 8.08 ± 0.11 | 9.76 ± 0.18 | 0.71 ± 0.06 |
+
+### Trap (U-shape local-minimum) maps
+
+| Method | seeds | Success % | Collision % | Timeout % | Path length [m] | Time [s] | SPL |
+|---|---|---|---|---|---|---|---|
+| Random policy | 1 | 0.0 | 100.0 | 0.0 | - | - | 0.00 |
+| APF only | 1 | 0.0 | 0.0 | 100.0 | - | - | 0.00 |
+| RL (PPO) | 3 | 84.0 ± 4.9 | 9.3 ± 5.7 | 6.7 ± 9.4 | 10.08 ± 0.27 | 10.68 ± 0.47 | 0.60 ± 0.03 |
+| RL+SIL | 3 | 74.7 ± 14.8 | 6.0 ± 1.6 | 19.3 ± 13.6 | 10.82 ± 0.85 | 14.88 ± 3.32 | 0.51 ± 0.13 |
+| RL+APF | 3 | 97.3 ± 0.9 | 0.0 ± 0.0 | 2.7 ± 0.9 | 11.17 ± 0.19 | 11.72 ± 0.27 | 0.66 ± 0.01 |
+| RL+SIL+APF | 3 | 95.3 ± 1.9 | 0.7 ± 0.9 | 4.0 ± 2.8 | 14.22 ± 1.26 | 17.90 ± 1.70 | 0.50 ± 0.04 |
+| RL+APF (residual) | 3 | 89.3 ± 4.1 | 0.7 ± 0.9 | 10.0 ± 4.3 | 14.23 ± 2.30 | 16.87 ± 2.89 | 0.48 ± 0.06 |
+| RL+SIL+APF (residual) | 3 | 4.0 ± 4.3 | 0.0 ± 0.0 | 96.0 ± 4.3 | 15.18 ± 2.10 | 24.38 ± 4.38 | 0.02 ± 0.02 |
+
+![comparison](results/comparison.png)
+
+![learning curves](results/learning_curves.png)
+
+*Training curves: success rate over the last 200 training episodes (stochastic policy, mixed maps), mean ± std over 3 seeds; from `results/logs/train/*/progress.csv`. RL+SIL+APF starts later on the x-axis because its APF demonstration steps are counted.*
+
+<p>
+<img src="results/apf_local_minimum.png" width="320" alt="APF local minimum">
+<img src="results/rollout_ppo_sil_apf_trap.gif" width="320" alt="RL+SIL+APF rollout on a trap map">
+</p>
+
+*Left: APF force field on a held-out trap map and the APF trajectory, stuck at the bottom of the cup. Right: RL+SIL+APF (seed 0) on held-out trap map #4.*
+
+### What the numbers say
+
+* **Sanity baselines.** The random policy collides in 98.7 % of episodes (1.3 % success). Every RL variant is far above it. The APF controller never collides, but it **times out on 100 % of the trap maps** (local minimum, see `results/apf_local_minimum.png`) and on 27 % of the random maps. Overall it reaches 48.7 %.
+* **RL vs APF.** Plain PPO reaches 82.9 ± 3.5 % overall (84.0 % on trap maps), so it learns the detour that APF cannot find. It also collides 11.3 ± 2.5 % of the time, where APF never does.
+* **Adding APF to RL** (shaping + APF action as an observation feature) gives the largest single gain: 94.4 ± 0.6 % success, 2.0 % collisions, 97.3 % on trap maps. The trajectories (`results/trajectories.png`) are consistent with a policy that follows the APF suggestion in open space and overrides it near the cup. This is our reading of the figure; we did not measure it directly.
+* **SIL alone** (RL+SIL vs RL): mixed. Better on random maps (87.3 vs 82.3 %) with fewer collisions (7.1 vs 11.3 %), but worse and much more variable on trap maps (74.7 ± 14.8 vs 84.0 ± 4.9 %). Overall the two are about equal (83.1 vs 82.9 %). With 3 seeds this is not a significant difference either way.
+* **RL+SIL+APF** (SIL buffer seeded with APF episodes) has the best overall success (96.0 ± 0.5 %), the fewest collisions among the non-residual RL variants (0.9 %) and the best SPL on random maps (0.87). Compared with RL+APF the gain is small (+1.6 points overall, 3 seeds). On trap maps it is slightly worse (95.3 vs 97.3 %) and takes longer paths (14.2 vs 11.2 m).
+* **Residual-policy integration is worse.** With $a = a_{apf} + a_\theta$, RL+APF (residual) reaches 90.4 %, but it learns the trap maps much later (purple curve). Combined with SIL, the residual variant fails: 53.1 % overall and 4 % on trap maps. Our hypothesis, which we did not test: SIL reinforces the residual ≈ 0 behaviour (pure APF) that succeeds on random maps, and that keeps the agent in the local minimum. Letting the policy *observe* the APF action works much better than *adding* it to the policy output.
+
+## Limitations
+
+* **Small scale.** 3 seeds × 600k steps per variant, one environment family. Differences of 1–2 points (e.g. RL+SIL+APF vs RL+APF) are within seed noise. The std over 3 seeds is a rough estimate.
+* **Privileged APF.** The APF uses exact obstacle geometry, while the RL policy only sees lidar. The "APF" variants therefore get extra information through the APF feature and shaping. An APF built from lidar points would be a fairer comparison.
+* **Simplified world.** Point-mass unicycle kinematics without dynamics, noise-free lidar, static obstacles, axis-aligned rectangles, and discrete-time collision checking (0.2 m steps vs 0.25 m robot radius).
+* **Trap maps are one kind of local minimum** (a U-cup with the goal behind it). Other kinds (narrow passages, goals next to obstacles) were not tested separately.
+* **Shaping without terminal zeroing.** The potential-based shaping term does not set $\Phi(s_T)=0$ on termination, so policy invariance holds only approximately.
+* **SIL details.** The buffer is FIFO (100k transitions), sampling is prioritised without importance weights, and there is no SIL entropy term. The SIL value-loss weight is 0.01, as in the paper. No hyper-parameter search was done for any method. All runs use the defaults in `configs/base.yaml`.
+* **Wall-clock time.** One 600k-step run should take ≈ 9–10 min when it runs alone. This is extrapolated from a 20k-step timing run (≈ 1.8 s per 2048-step PPO iteration) that was not kept as a log. The reported runs took 40–75 min each because 12 ran at once on one machine (`results/logs/train/*/train_summary.json`).
+
+## TODO
+
+* License: not chosen yet (left to the repository owner).
+* Lidar-based (non-privileged) APF; moving obstacles; sensor noise.
+* More seeds, and a hyper-parameter sweep for SIL (updates per iteration, β, buffer policy).
+
+## References
+
+* O. Khatib. *Real-time obstacle avoidance for manipulators and mobile robots.* IJRR, 1986.
+* J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov. *Proximal Policy Optimization Algorithms.* arXiv:1707.06347, 2017.
+* J. Oh, Y. Guo, S. Singh, H. Lee. *Self-Imitation Learning.* ICML, 2018.
+* A. Y. Ng, D. Harada, S. Russell. *Policy invariance under reward transformations: theory and application to reward shaping.* ICML, 1999.
+* J. Schulman, P. Moritz, S. Levine, M. Jordan, P. Abbeel. *High-Dimensional Continuous Control Using Generalized Advantage Estimation.* ICLR, 2016.
+* T. Silver, K. Allen, J. Tenenbaum, L. Kaelbling. *Residual Policy Learning.* arXiv:1812.06298, 2018.
+* P. Anderson et al. *On Evaluation of Embodied Navigation Agents.* arXiv:1807.06757, 2018.
+* Y. Koren, J. Borenstein. *Potential field methods and their inherent limitations for mobile robot navigation.* ICRA, 1991.

@@ -1,0 +1,2 @@
+wrote results/trajectories.png and apf_local_minimum.png
+wrote results/rollout_ppo_sil_apf_trap.gif
