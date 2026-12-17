@@ -1,0 +1,5 @@
+base: base.yaml
+name: ppo_apf
+residual_apf: true
+env:
+  apf_shaping: true
