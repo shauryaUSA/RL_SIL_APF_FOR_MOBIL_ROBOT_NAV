@@ -20,7 +20,7 @@ from rlsilapf.evaluate import EVAL_SEED_OFFSET, apf_policy, load_run, rl_policy,
 from rlsilapf.viz import apf_field, draw_episode  # noqa: E402
 
 ORDER = ["apf", "ppo", "ppo_sil", "ppo_apf", "ppo_sil_apf"]
-LABEL = {"apf": "APF only", "ppo": "RL (PPO)", "ppo_sil": "RL+SIL", "ppo_apf": "RL+APF",
+LABEL = {"apf": "APF (default gains)", "ppo": "RL (PPO)", "ppo_sil": "RL+SIL", "ppo_apf": "RL+APF",
          "ppo_sil_apf": "RL+SIL+APF"}
 OUTCOME = {(True, False): "success", (False, True): "collision", (False, False): "timeout"}
 

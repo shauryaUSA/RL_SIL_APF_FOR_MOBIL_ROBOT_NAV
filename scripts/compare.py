@@ -23,11 +23,11 @@ import pandas_free_csv  # noqa: E402  (tiny local csv reader)
 from rlsilapf.config import Config  # noqa: E402
 from rlsilapf.evaluate import apf_policy, eval_suite, evaluate, load_run, random_policy, rl_policy  # noqa: E402
 
-ORDER = ["random", "apf", "ppo", "ppo_sil", "ppo_apf", "ppo_sil_apf", "ppo_apf_residual", "ppo_sil_apf_residual"]
-LABEL = {"random": "Random policy", "apf": "APF only", "ppo": "RL (PPO)", "ppo_sil": "RL+SIL", "ppo_apf": "RL+APF",
+ORDER = ["random", "apf", "apf_tuned", "ppo", "ppo_sil", "ppo_apf", "ppo_sil_apf", "ppo_apf_residual", "ppo_sil_apf_residual"]
+LABEL = {"random": "Random policy", "apf": "APF only (default gains)", "apf_tuned": "APF only (tuned gains)", "ppo": "RL (PPO)", "ppo_sil": "RL+SIL", "ppo_apf": "RL+APF",
          "ppo_sil_apf": "RL+SIL+APF", "ppo_apf_residual": "RL+APF (residual)",
          "ppo_sil_apf_residual": "RL+SIL+APF (residual)"}
-COLOR = {"random": "#bcbd22", "apf": "#7f7f7f", "ppo": "#1f77b4", "ppo_sil": "#2ca02c", "ppo_apf": "#ff7f0e",
+COLOR = {"random": "#bcbd22", "apf": "#7f7f7f", "apf_tuned": "#17becf", "ppo": "#1f77b4", "ppo_sil": "#2ca02c", "ppo_apf": "#ff7f0e",
          "ppo_sil_apf": "#d62728", "ppo_apf_residual": "#9467bd", "ppo_sil_apf_residual": "#8c564b"}
 EP_KEYS = ["seed", "map_type", "success", "collision", "timeout", "path_length", "steps", "return"]
 METRICS = ["success_rate", "collision_rate", "timeout_rate", "path_length", "time_s", "spl"]
@@ -44,9 +44,12 @@ def _eval_run(args):
     return str(run_dir), res
 
 
-def _eval_baseline(name, n_random, n_trap):
-    pol = apf_policy if name == "apf" else random_policy(0)
-    res = evaluate(Config(), pol, eval_suite(n_random, n_trap), wrap=False)
+def _eval_baseline(name, n_random, n_trap, apf_gains=None):
+    cfg = Config()
+    for k, v in (apf_gains or {}).items():  # tuned APF gains (from scripts/tune_apf.py)
+        setattr(cfg.apf, k, v)
+    pol = random_policy(0) if name == "random" else apf_policy
+    res = evaluate(cfg, pol, eval_suite(n_random, n_trap), wrap=False)
     res["episodes"] = [{k: e[k] for k in EP_KEYS} for e in res["episodes"]]
     return res
 
@@ -59,8 +62,10 @@ def aggregate(results_by_method):
             agg[method][split] = {}
             for m in METRICS:
                 vals = np.array([r[split][m] for r in runs], dtype=float)
-                agg[method][split][m] = (float(np.nanmean(vals)) if np.isfinite(vals).any() else float("nan"),
-                                         float(np.nanstd(vals)) if np.isfinite(vals).any() else float("nan"),
+                fin = vals[np.isfinite(vals)]
+                # sample standard deviation over training seeds (ddof=1); 0 if fewer than 2 values
+                agg[method][split][m] = (float(fin.mean()) if len(fin) else float("nan"),
+                                         float(fin.std(ddof=1)) if len(fin) > 1 else 0.0,
                                          len(runs))
     return agg
 
@@ -138,7 +143,7 @@ def plot_curves(run_dirs_by_method, path, smooth=5):
             ys = np.array([trailing_mean(y, smooth) for y in ys])
             with warnings.catch_warnings():  # early iterations may have no trap episodes yet (all-NaN)
                 warnings.simplefilter("ignore", RuntimeWarning)
-                mu, sd = np.nanmean(ys, 0), np.nanstd(ys, 0)
+                mu, sd = np.nanmean(ys, 0), np.nanstd(ys, 0, ddof=1)
             ax.plot(steps, mu, color=COLOR[m], label=LABEL[m])
             ax.fill_between(steps, mu - sd, mu + sd, color=COLOR[m], alpha=0.15)
             ax.set_title(title)
@@ -159,6 +164,7 @@ def main():
     ap.add_argument("--n-random", type=int, default=100)
     ap.add_argument("--n-trap", type=int, default=50)
     ap.add_argument("--jobs", type=int, default=12)
+    ap.add_argument("--apf-tuning", default="results/apf_tuning.json", help="output of scripts/tune_apf.py")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -169,8 +175,14 @@ def main():
         if mt and (d / "model.pt").exists():
             run_dirs[mt.group(1)].append(d)
     jobs = [(d, args.n_random, args.n_trap) for ds in run_dirs.values() for d in ds]
+    baselines = {"random": None, "apf": None}
+    tuning_file = Path(args.apf_tuning)
+    if tuning_file.exists():
+        baselines["apf_tuned"] = json.loads(tuning_file.read_text())["selected"]
+        print(f"APF (tuned) gains from {tuning_file.as_posix()}: {baselines['apf_tuned']}")
     with Pool(min(args.jobs, max(1, len(jobs)))) as pool:
-        base_async = {b: pool.apply_async(_eval_baseline, (b, args.n_random, args.n_trap)) for b in ("random", "apf")}
+        base_async = {b: pool.apply_async(_eval_baseline, (b, args.n_random, args.n_trap, gains))
+                      for b, gains in baselines.items()}
         per_run = dict(pool.map(_eval_run, jobs))
         base_res = {b: a.get() for b, a in base_async.items()}
 
@@ -208,8 +220,10 @@ def main():
     md = (f"Evaluation suite: {args.n_random} random maps + {args.n_trap} trap maps = "
           f"{args.n_random + args.n_trap} episodes per policy, held-out map seeds (identical for every method, "
           f"disjoint from training seeds); deterministic policies (random baseline: uniform actions, RNG seed 0). "
-          f"Mean ± std over training seeds (column `seeds`; APF and random do not depend on training and have a "
-          f"single entry). Path length and time are over successful episodes only. "
+          f"Mean ± sample std (ddof=1) over training seeds (column `seeds`; APF and random do not depend on "
+          f"training and have a single entry). \"APF only (default gains)\" uses the gains the RL+APF variants were "
+          f"trained with; \"APF only (tuned gains)\" uses gains selected by `scripts/tune_apf.py` on separate "
+          f"tuning maps (seeds >= 3,000,000), see `results/apf_tuning.json`. Path length and time are over successful episodes only. "
           f"Raw per-episode outcomes: `results/logs/eval_episodes.csv`.\n\n")
     assert all(n >= 1 for n in n_seeds.values())
     for split, title in [("all", "All maps"), ("random", "Random maps"), ("trap", "Trap (U-shape local-minimum) maps")]:
