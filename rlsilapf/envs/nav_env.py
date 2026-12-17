@@ -264,20 +264,27 @@ def _rot90_rect(r, k, m):
     return [cx, cy, hw, hh]
 
 
-class APFResidualWrapper(gym.Wrapper):
-    """Residual policy on top of APF: ``a_env = clip(a_apf(s) + scale * a_rl, -1, 1)``.
+class APFPriorWrapper(gym.Wrapper):
+    """Expose the APF action ``a_apf(s)`` to the policy.
 
-    The APF action for the current state is appended to the observation so the
-    policy can condition on the prior it is correcting.
+    * ``residual=False`` (*APF-informed* policy): ``a_apf(s)`` is appended to the
+      observation; the policy's action is executed directly.
+    * ``residual=True`` (*residual* policy): additionally
+      ``a_env = clip(a_apf(s) + scale * a_rl, -1, 1)``, so a zero output reproduces APF.
     """
 
-    def __init__(self, env: NavEnv, scale: float = 1.0):
+    def __init__(self, env: NavEnv, residual: bool = False, scale: float = 1.0):
         super().__init__(env)
+        self.residual = residual
         self.scale = scale
         lo = np.concatenate([env.observation_space.low, [-1.0, -1.0]]).astype(np.float32)
         hi = np.concatenate([env.observation_space.high, [1.0, 1.0]]).astype(np.float32)
         self.observation_space = spaces.Box(lo, hi, dtype=np.float32)
         self._prior = np.zeros(2)
+
+    @property
+    def prior(self) -> np.ndarray:
+        return self._prior
 
     def _aug(self, obs):
         self._prior = self.env.unwrapped.apf_action()
@@ -288,14 +295,20 @@ class APFResidualWrapper(gym.Wrapper):
         return self._aug(obs), info
 
     def step(self, action):
-        a = np.clip(self._prior + self.scale * np.asarray(action, dtype=np.float64), -1.0, 1.0)
+        a = np.asarray(action, dtype=np.float64)
+        if self.residual:
+            a = np.clip(self._prior + self.scale * a, -1.0, 1.0)
         obs, r, term, trunc, info = self.env.step(a)
         return self._aug(obs), r, term, trunc, info
+
+
+def APFResidualWrapper(env: NavEnv, scale: float = 1.0) -> APFPriorWrapper:  # noqa: N802
+    return APFPriorWrapper(env, residual=True, scale=scale)
 
 
 def make_env(cfg, render_mode=None) -> gym.Env:
     """Build the (possibly wrapped) environment from a full :class:`Config`."""
     env = NavEnv(cfg.env, cfg.apf, render_mode=render_mode)
-    if cfg.residual_apf:
-        env = APFResidualWrapper(env, cfg.residual_scale)
+    if cfg.residual_apf or cfg.apf_obs:
+        env = APFPriorWrapper(env, residual=cfg.residual_apf, scale=cfg.residual_scale)
     return env

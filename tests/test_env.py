@@ -3,7 +3,7 @@ import pytest
 from gymnasium.utils.env_checker import check_env
 
 from rlsilapf.config import Config, EnvConfig
-from rlsilapf.envs.nav_env import APFResidualWrapper, NavEnv, make_env
+from rlsilapf.envs.nav_env import APFPriorWrapper, NavEnv, make_env
 from rlsilapf.geometry import World
 
 
@@ -146,7 +146,7 @@ def test_generated_maps_are_valid(mode):
 def test_residual_wrapper_adds_prior():
     cfg = Config(residual_apf=True)
     env = make_env(cfg)
-    assert isinstance(env, APFResidualWrapper)
+    assert isinstance(env, APFPriorWrapper) and env.residual
     obs, _ = env.reset(seed=0)
     assert obs.shape[0] == cfg.env.n_rays + 7
     prior = env.unwrapped.apf_action()
@@ -170,3 +170,28 @@ def test_apf_shaping_changes_reward_near_obstacles():
         env.prev_dist, env.prev_phi = env._goal_dist(), env._shaping_potential()
         rs.append(env.step(np.array([1.0, 0.0]))[1])
     assert rs[1] < rs[0]  # moving towards the obstacle is penalised by the shaping term
+
+
+def test_apf_obs_wrapper_executes_policy_action_directly():
+    cfg = Config(apf_obs=True)
+    env = make_env(cfg)
+    assert isinstance(env, APFPriorWrapper) and not env.residual
+    obs, _ = env.reset(seed=0)
+    np.testing.assert_allclose(obs[-2:], env.unwrapped.apf_action(), atol=1e-6)
+    ref = NavEnv(cfg.env, cfg.apf)
+    ref.reset(seed=0)
+    a = np.array([0.3, -0.4])
+    o1, r1, *_ = env.step(a)
+    o2, r2, *_ = ref.step(a)
+    np.testing.assert_allclose(o1[:-2], o2, atol=1e-6)
+    assert r1 == r2
+
+
+def test_goal_reached_from_distance_triggers_only_inside_goal_radius():
+    env = empty_env()
+    env.goal = np.array([2.0 + 0.2 + env.cfg.goal_radius + 0.05, 5.0])  # just outside after one step
+    env.prev_dist = env._goal_dist()
+    _, _, term, _, info = env.step(np.array([1.0, 0.0]))
+    assert not term and not info["is_success"]
+    _, _, term, _, info = env.step(np.array([1.0, 0.0]))
+    assert term and info["is_success"] and not info["is_collision"]

@@ -15,12 +15,21 @@ from .envs.nav_env import NavEnv, make_env
 
 Policy = Callable[[np.ndarray, object], np.ndarray]
 
-EVAL_SEED_OFFSET = 1_000_000  # evaluation maps never coincide with training seeds
+EVAL_SEED_OFFSET = 1_000_000  # evaluation map seeds live in [1e6, 2e6)
+TRAIN_SEED_LIMIT = EVAL_SEED_OFFSET  # every reset seed used during training must be below this
+
+
+def is_eval_seed(s: int) -> bool:
+    return EVAL_SEED_OFFSET <= s < 2 * EVAL_SEED_OFFSET
 
 
 def eval_suite(n_random: int = 100, n_trap: int = 50, seed: int = 0) -> list[tuple[int, str]]:
+    """Fixed held-out evaluation maps (same for every method). Disjoint from training seeds."""
+    assert n_random <= 500 and n_trap <= 500
     base = EVAL_SEED_OFFSET + 1000 * seed
-    return [(base + i, "random") for i in range(n_random)] + [(base + 500 + i, "trap") for i in range(n_trap)]
+    suite = [(base + i, "random") for i in range(n_random)] + [(base + 500 + i, "trap") for i in range(n_trap)]
+    assert all(is_eval_seed(s) for s, _ in suite), "evaluation seeds must lie in the held-out range"
+    return suite
 
 
 def load_run(run_dir: str | Path) -> tuple[Config, ActorCritic]:
@@ -36,6 +45,12 @@ def load_run(run_dir: str | Path) -> tuple[Config, ActorCritic]:
 
 def rl_policy(net: ActorCritic, deterministic: bool = True) -> Policy:
     return lambda obs, env: net.act(obs, deterministic=deterministic)[0]
+
+
+def random_policy(seed: int = 0) -> Policy:
+    """Uniform random actions in [-1, 1]^2 (sanity baseline)."""
+    rng = np.random.default_rng(seed)
+    return lambda obs, env: rng.uniform(-1.0, 1.0, size=2)
 
 
 def apf_policy(obs, env) -> np.ndarray:

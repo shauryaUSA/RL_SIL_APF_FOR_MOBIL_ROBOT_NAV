@@ -1,3 +1,3 @@
-from .nav_env import APFResidualWrapper, NavEnv, make_env
+from .nav_env import APFPriorWrapper, APFResidualWrapper, NavEnv, make_env
 
-__all__ = ["NavEnv", "APFResidualWrapper", "make_env"]
+__all__ = ["NavEnv", "APFPriorWrapper", "APFResidualWrapper", "make_env"]

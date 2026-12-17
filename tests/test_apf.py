@@ -78,3 +78,24 @@ def test_apf_gets_trapped_in_u_shaped_local_minimum():
                 break
         outcomes.append(info["is_success"])
     assert sum(outcomes) == 0
+
+
+def test_total_force_free_space_points_to_goal():
+    apf = APF()
+    world = World(10.0)  # only far walls
+    p = np.array([5.0, 5.0])
+    goal = np.array([7.0, 6.0])
+    f = apf.force(p, goal, world, 0.25)
+    cos = np.dot(f, goal - p) / (np.linalg.norm(f) * np.linalg.norm(goal - p))
+    assert cos > 0.999
+
+
+def test_total_force_near_obstacle_points_away_from_it():
+    apf = APF()
+    # obstacle right next to the robot, goal far away on the other side of the robot
+    world = World(10.0, circles=[[5.0, 5.0, 0.5]])
+    p = np.array([5.0 + 0.5 + 0.25 + 0.1, 5.0])  # 0.1 m clearance on the +x side
+    goal = np.array([5.0, 9.0])
+    f = apf.force(p, goal, world, 0.25)
+    assert f[0] > 0  # pushed away (+x) from the obstacle centre
+    assert np.dot(apf.repulsive_force(p, world, 0.25), p - np.array([5.0, 5.0])) > 0

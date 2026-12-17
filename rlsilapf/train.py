@@ -16,12 +16,47 @@ import yaml
 from .agents.ppo import PPOAgent, compute_gae
 from .config import Config, config_to_dict
 from .envs.nav_env import make_env
+from .evaluate import TRAIN_SEED_LIMIT
+
+
+def train_reset_seed(cfg_seed: int, k: int) -> int:
+    """Seed for the k-th explicitly seeded training reset; asserted disjoint from eval seeds."""
+    s = cfg_seed * 10_000 + k
+    assert 0 <= k < 10_000 and 0 <= s < TRAIN_SEED_LIMIT, "training seed collides with held-out eval range"
+    return s
 
 
 def set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
+
+
+def collect_apf_demos(cfg: Config, n_episodes: int, seed: int) -> tuple[list, int, float]:
+    """Roll out the APF controller and return episodes expressed in the *policy's* action space.
+
+    Without a residual the policy action equals the APF action; with a residual the
+    equivalent policy action is zero. Returns ``(episodes, env_steps, success_rate)``.
+    """
+    env = make_env(cfg)
+    episodes, steps, succ = [], 0, 0
+    for k in range(n_episodes):
+        obs, _ = env.reset(seed=train_reset_seed(seed, 5_000 + k))
+        o_l, a_l, r_l = [], [], []
+        while True:
+            a_apf = env.unwrapped.apf_action()
+            a_pol = np.zeros_like(a_apf) if cfg.residual_apf else a_apf
+            o2, r, term, trunc, info = env.step(a_pol)
+            o_l.append(obs)
+            a_l.append(a_pol)
+            r_l.append(r)
+            obs = o2
+            steps += 1
+            if term or trunc:
+                break
+        succ += info["is_success"]
+        episodes.append((np.array(o_l), np.array(a_l), r_l))
+    return episodes, steps, succ / max(n_episodes, 1)
 
 
 def train(cfg: Config, run_dir: str | Path | None = None, verbose: bool = True) -> Path:
@@ -35,7 +70,7 @@ def train(cfg: Config, run_dir: str | Path | None = None, verbose: bool = True) 
     pc = cfg.ppo
     N, T = pc.n_envs, pc.n_steps
     envs = [make_env(cfg) for _ in range(N)]
-    obs = np.stack([e.reset(seed=cfg.seed * 10_000 + i)[0] for i, e in enumerate(envs)])
+    obs = np.stack([e.reset(seed=train_reset_seed(cfg.seed, i))[0] for i, e in enumerate(envs)])
     obs_dim, act_dim = obs.shape[1], envs[0].action_space.shape[0]
     agent = PPOAgent(obs_dim, act_dim, pc, cfg.sil, seed=cfg.seed)
 
@@ -44,8 +79,16 @@ def train(cfg: Config, run_dir: str | Path | None = None, verbose: bool = True) 
     ep_act = [[] for _ in range(N)]
     ep_rew = [[] for _ in range(N)]
     recent = deque(maxlen=200)
-    n_iters = max(1, cfg.total_steps // (N * T))
     global_step, n_episodes = 0, 0
+    if agent.sil_buffer is not None and cfg.sil.apf_demo_episodes > 0:
+        demos, demo_steps, demo_succ = collect_apf_demos(cfg, cfg.sil.apf_demo_episodes, cfg.seed)
+        for o, a, r in demos:
+            agent.sil_buffer.add_episode(o, a, r)
+        global_step += demo_steps  # demonstration steps count against the interaction budget
+        if verbose:
+            print(f"[{cfg.name} s{cfg.seed}] seeded SIL buffer with {len(demos)} APF episodes "
+                  f"({demo_steps} steps, APF success {demo_succ:.2f})", flush=True)
+    n_iters = max(1, (cfg.total_steps - global_step) // (N * T))
     t0 = time.time()
     log_f = open(run_dir / "progress.csv", "w", newline="")
     writer = None
@@ -107,7 +150,7 @@ def train(cfg: Config, run_dir: str | Path | None = None, verbose: bool = True) 
                                        if k not in row]
             writer = csv.DictWriter(log_f, fieldnames=keys, extrasaction="ignore")
             writer.writeheader()
-        writer.writerow(row)
+        writer.writerow({k: (round(v, 4) if isinstance(v, float) else v) for k, v in row.items()})
         log_f.flush()
         if verbose and (it % cfg.log_interval == 0 or it == n_iters):
             print(f"[{cfg.name} s{cfg.seed}] it {it}/{n_iters} step {global_step} "

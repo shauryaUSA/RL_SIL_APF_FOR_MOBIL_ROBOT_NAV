@@ -79,6 +79,7 @@ class SILConfig:
     alpha: float = 0.6  # prioritisation exponent
     lr: float = 3e-4
     min_size: int = 2_000  # do not start SIL before buffer has this many transitions
+    apf_demo_episodes: int = 0  # seed the SIL buffer with this many APF-controller episodes
 
 
 @dataclass
@@ -86,7 +87,8 @@ class Config:
     name: str = "ppo"
     seed: int = 0
     total_steps: int = 600_000
-    residual_apf: bool = False  # policy outputs a residual on top of the APF action
+    apf_obs: bool = False  # append the APF action to the observation
+    residual_apf: bool = False  # policy outputs a residual on top of the APF action (implies apf_obs)
     residual_scale: float = 1.0
     env: EnvConfig = field(default_factory=EnvConfig)
     apf: APFConfig = field(default_factory=APFConfig)

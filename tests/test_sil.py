@@ -75,3 +75,32 @@ def test_gae_matches_monte_carlo_when_lambda_one():
     adv, ret = compute_gae(r, v, dones, np.array([0.0]), gamma=0.9, lam=1.0)
     mc = np.concatenate([discounted_returns(r[:3, 0], 0.9), discounted_returns(r[3:, 0], 0.9)])
     np.testing.assert_allclose(ret[:, 0], mc, atol=1e-9)
+
+
+def test_sil_loss_positive_when_return_exceeds_value():
+    logp = torch.tensor([-1.0, -0.3])
+    loss, pol, val, clipped = sil_loss(logp, torch.zeros(2), torch.tensor([2.0, 1.0]), value_coef=0.01)
+    assert loss.item() > 0 and pol.item() > 0 and val.item() > 0
+    assert torch.all(clipped > 0)
+
+
+def test_sil_loss_zero_when_return_equals_value():
+    loss, pol, val, clipped = sil_loss(torch.tensor([-1.0]), torch.tensor([2.0]), torch.tensor([2.0]), 0.01)
+    assert loss.item() == 0.0 and clipped.item() == 0.0
+
+
+def test_agent_sil_update_changes_policy_towards_good_actions():
+    """End-to-end: SIL on a buffer of high-return transitions moves the policy mean toward the stored action."""
+    from rlsilapf.agents.ppo import PPOAgent
+    from rlsilapf.config import PPOConfig, SILConfig
+
+    torch.manual_seed(0)
+    agent = PPOAgent(3, 2, PPOConfig(), SILConfig(enabled=True, min_size=1, batch_size=64, n_updates=50, lr=1e-2))
+    obs = np.zeros((64, 3), np.float32)
+    act = np.tile(np.array([[0.8, -0.6]], np.float32), (64, 1))
+    agent.sil_buffer.add_episode(obs, act, [1.0] * 64)
+    before = agent.net.pi(torch.zeros(1, 3)).detach().numpy()[0]
+    stats = agent.sil_update()
+    after = agent.net.pi(torch.zeros(1, 3)).detach().numpy()[0]
+    assert stats["sil_frac_pos"] > 0
+    assert np.linalg.norm(after - act[0]) < np.linalg.norm(before - act[0]) - 0.3

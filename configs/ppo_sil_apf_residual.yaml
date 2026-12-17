@@ -1,0 +1,8 @@
+# Residual policy on top of APF + APF shaping + SIL.
+base: base.yaml
+name: ppo_sil_apf_residual
+residual_apf: true
+env:
+  apf_shaping: true
+sil:
+  enabled: true

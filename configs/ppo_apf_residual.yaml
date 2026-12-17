@@ -1,0 +1,6 @@
+# Alternative APF integration: residual policy a = clip(a_apf + a_rl) + APF reward shaping.
+base: base.yaml
+name: ppo_apf_residual
+residual_apf: true
+env:
+  apf_shaping: true

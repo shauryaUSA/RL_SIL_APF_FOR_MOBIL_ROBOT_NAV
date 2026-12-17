@@ -1,5 +1,6 @@
+# RL + APF: APF potential-based reward shaping + APF action appended to the observation.
 base: base.yaml
 name: ppo_apf
-residual_apf: true
+apf_obs: true
 env:
   apf_shaping: true
