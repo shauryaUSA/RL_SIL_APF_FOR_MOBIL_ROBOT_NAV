@@ -4,7 +4,7 @@ Reinforcement learning (PPO), **Self-Imitation Learning** (SIL) and **Artificial
 
 ![trajectories](results/trajectories.png)
 
-*Held-out maps (rows) × methods (columns), training seed 0. Green: success, purple: timeout. On the U-shaped "trap" maps the APF controller stalls in its local minimum; the learned policies go around the cup.*
+*Held-out maps (rows) × methods (columns), training seed 0; the APF column uses the default gains. Green: success, purple: timeout. On the U-shaped "trap" maps the APF controller stalls in its local minimum; the learned policies go around the cup.*
 
 ## Motivation
 
@@ -107,9 +107,9 @@ python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activ
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt                    # or: pip install -e .[dev]
 
-pytest -q                                          # 42 tests
+pytest -q                                          # 47 tests
 
-# one run (default 600k steps; roughly 10 min alone on one CPU core, see Limitations)
+# one run (default 600k steps)
 python scripts/train.py --config configs/ppo_sil_apf.yaml --seed 0
 python scripts/train.py --config configs/ppo.yaml --set total_steps=200000 ppo.lr=1e-4   # overrides
 
@@ -120,8 +120,14 @@ python scripts/run_ablation.py --seeds 0 1 2 --jobs 12
 python scripts/evaluate.py --run runs/ppo_sil_apf_s0
 python scripts/evaluate.py --apf
 
+# APF gain sweep on separate tuning maps (seeds >= 3,000,000) -> results/apf_tuning.json
+python scripts/tune_apf.py --out results
+
 # evaluate everything + random/APF baselines, write results/results.md, results.json, plots, logs
 python scripts/compare.py --runs runs --out results
+
+# mutation check of the test suite (see results/logs/mutation_check.txt)
+python scripts/mutation_check.py --workdir /tmp/mutants --old-rev 43cff50
 
 # trajectory grid, APF local-minimum figure, rollout GIF
 python scripts/visualize.py --runs runs --out results --gif ppo_sil_apf --gif-map trap:4
@@ -138,7 +144,9 @@ obs, r, terminated, truncated, info = env.step(env.unwrapped.apf_action())
 
 ## Results
 
-**Protocol.** Each RL variant was trained for 600k environment steps (for RL+SIL+APF this includes the ≈27–31k steps used to collect the 200 APF demonstrations) with training seeds 0, 1, 2 on `mixed` maps. Every policy, plus the APF controller and a uniform-random policy, was then evaluated **deterministically** (policy mean) on the **same 150 held-out maps**: 100 random + 50 trap maps whose reset seeds lie in [1 000 000, 2 000 000). Training resets use seeds `seed*10000 + k` (k < 10000), which are below that range; both facts are asserted in code (`rlsilapf/evaluate.py`, `rlsilapf/train.py`) and tested (`tests/test_config.py::test_training_and_eval_seeds_are_disjoint`). Numbers are mean ± std over the 3 training seeds. APF and random do not depend on training, so they have one entry. Path length and time are averaged over successful episodes only. SPL = success weighted by (straight-line distance / path length) (Anderson et al., 2018).
+**Protocol.** Each RL variant was trained for 600k environment steps (for RL+SIL+APF this includes the ≈27–31k steps used to collect the 200 APF demonstrations) with training seeds 0, 1, 2 on `mixed` maps. Every policy, plus the APF controller (default and tuned gains) and a uniform-random policy, was then evaluated **deterministically** (policy mean) on the **same 150 held-out maps**: 100 random + 50 trap maps whose reset seeds lie in [1 000 000, 2 000 000). Training resets use seeds `seed*10000 + k` (k < 10000), which are below that range; both facts are asserted in code (`rlsilapf/evaluate.py`, `rlsilapf/train.py`) and tested (`tests/test_config.py::test_training_and_eval_seeds_are_disjoint`). Numbers are mean ± **sample** standard deviation (ddof=1) over the 3 training seeds. APF and random do not depend on training, so they have one entry. Path length and time are averaged over successful episodes only. SPL = success weighted by (straight-line distance / path length) (Anderson et al., 2018).
+
+**APF gains.** The APF baseline was first run with hand-set default gains ($\eta=0.5$, $\rho_0=1$ m, $k_\omega=2.5$); these are also the gains used **inside all RL+APF variants** (shaping, observation feature, residual, demonstrations), which were not retrained. To give the APF baseline a fair chance, `scripts/tune_apf.py` grid-searched $\eta\in\{0.005,\dots,0.5\}$, $\rho_0\in\{0.25,0.5,0.75,1.0\}$, $k_\omega\in\{2.5,5\}$ (56 combinations) on **150 separate tuning maps** (100 random + 50 trap, seeds ≥ 3 000 000, asserted disjoint from the evaluation and training seeds) and picked the highest tuning-map success rate: $\eta=0.05$, $\rho_0=0.25$ m, $k_\omega=5$ (62.0 % tuning success vs 48.0 % for the defaults; `results/apf_tuning.json`, `results/logs/apf_tuning_stdout.txt`). Many settings are within one or two episodes of each other, and $\rho_0=0.25$ is at the edge of the grid. Both APF rows are reported below.
 
 Source of every number below: `results/results.md` / `results/results.json`, generated by `scripts/compare.py` (stdout in `results/logs/compare_stdout.txt`). The per-episode outcomes are in `results/logs/eval_episodes.csv`, and the training curves and stdout for each run are in `results/logs/train/<run>/`.
 
@@ -147,45 +155,48 @@ Source of every number below: `results/results.md` / `results/results.json`, gen
 | Method | seeds | Success % | Collision % | Timeout % | Path length [m] | Time [s] | SPL |
 |---|---|---|---|---|---|---|---|
 | Random policy | 1 | 1.3 | 98.7 | 0.0 | 7.34 | 13.70 | 0.01 |
-| APF only | 1 | 48.7 | 0.0 | 51.3 | 8.07 | 10.44 | 0.44 |
-| RL (PPO) | 3 | 82.9 ± 3.5 | 11.3 ± 2.5 | 5.8 ± 4.9 | 9.13 ± 0.11 | 9.75 ± 0.17 | 0.68 ± 0.03 |
-| RL+SIL | 3 | 83.1 ± 5.5 | 7.1 ± 1.9 | 9.8 ± 5.6 | 9.07 ± 0.19 | 11.36 ± 1.09 | 0.69 ± 0.04 |
-| RL+APF | 3 | 94.4 ± 0.6 | 2.0 ± 1.1 | 3.6 ± 0.6 | 9.90 ± 0.18 | 10.51 ± 0.31 | 0.74 ± 0.00 |
-| RL+SIL+APF | 3 | 96.0 ± 0.5 | 0.9 ± 0.8 | 3.1 ± 1.3 | 10.38 ± 0.57 | 12.40 ± 0.76 | 0.75 ± 0.02 |
-| RL+APF (residual) | 3 | 90.4 ± 2.2 | 1.3 ± 0.5 | 8.2 ± 1.9 | 10.69 ± 0.58 | 12.48 ± 0.57 | 0.69 ± 0.01 |
-| RL+SIL+APF (residual) | 3 | 53.1 ± 6.3 | 0.7 ± 0.5 | 46.2 ± 6.8 | 8.26 ± 0.32 | 10.14 ± 0.60 | 0.48 ± 0.05 |
+| APF only (default gains) | 1 | 48.7 | 0.0 | 51.3 | 8.07 | 10.44 | 0.44 |
+| APF only (tuned gains) | 1 | 57.3 | 0.0 | 42.7 | 7.88 | 11.34 | 0.54 |
+| RL (PPO) | 3 | 82.9 ± 4.3 | 11.3 ± 3.1 | 5.8 ± 6.0 | 9.13 ± 0.14 | 9.75 ± 0.21 | 0.68 ± 0.03 |
+| RL+SIL | 3 | 83.1 ± 6.7 | 7.1 ± 2.3 | 9.8 ± 6.8 | 9.07 ± 0.24 | 11.36 ± 1.34 | 0.69 ± 0.05 |
+| RL+APF | 3 | 94.4 ± 0.8 | 2.0 ± 1.3 | 3.6 ± 0.8 | 9.90 ± 0.22 | 10.51 ± 0.38 | 0.74 ± 0.01 |
+| RL+SIL+APF | 3 | 96.0 ± 0.7 | 0.9 ± 1.0 | 3.1 ± 1.5 | 10.38 ± 0.70 | 12.40 ± 0.93 | 0.75 ± 0.02 |
+| RL+APF (residual) | 3 | 90.4 ± 2.7 | 1.3 ± 0.7 | 8.2 ± 2.3 | 10.69 ± 0.71 | 12.48 ± 0.69 | 0.69 ± 0.02 |
+| RL+SIL+APF (residual) | 3 | 53.1 ± 7.7 | 0.7 ± 0.7 | 46.2 ± 8.4 | 8.26 ± 0.39 | 10.14 ± 0.74 | 0.48 ± 0.06 |
 
 ### Random maps
 
 | Method | seeds | Success % | Collision % | Timeout % | Path length [m] | Time [s] | SPL |
 |---|---|---|---|---|---|---|---|
 | Random policy | 1 | 2.0 | 98.0 | 0.0 | 7.34 | 13.70 | 0.02 |
-| APF only | 1 | 73.0 | 0.0 | 27.0 | 8.07 | 10.44 | 0.67 |
-| RL (PPO) | 3 | 82.3 ± 2.9 | 12.3 ± 1.2 | 5.3 ± 2.6 | 8.64 ± 0.03 | 9.28 ± 0.15 | 0.72 ± 0.03 |
-| RL+SIL | 3 | 87.3 ± 1.9 | 7.7 ± 2.5 | 5.0 ± 1.6 | 8.38 ± 0.03 | 10.04 ± 0.45 | 0.79 ± 0.01 |
-| RL+APF | 3 | 93.0 ± 1.4 | 3.0 ± 1.6 | 4.0 ± 0.8 | 9.24 ± 0.33 | 9.88 ± 0.46 | 0.78 ± 0.01 |
-| RL+SIL+APF | 3 | 96.3 ± 0.5 | 1.0 ± 0.8 | 2.7 ± 0.5 | 8.48 ± 0.27 | 9.67 ± 0.33 | 0.87 ± 0.01 |
-| RL+APF (residual) | 3 | 91.0 ± 1.4 | 1.7 ± 0.5 | 7.3 ± 0.9 | 8.92 ± 0.30 | 10.28 ± 1.03 | 0.79 ± 0.03 |
-| RL+SIL+APF (residual) | 3 | 77.7 ± 7.4 | 1.0 ± 0.8 | 21.3 ± 8.2 | 8.08 ± 0.11 | 9.76 ± 0.18 | 0.71 ± 0.06 |
+| APF only (default gains) | 1 | 73.0 | 0.0 | 27.0 | 8.07 | 10.44 | 0.67 |
+| APF only (tuned gains) | 1 | 86.0 | 0.0 | 14.0 | 7.88 | 11.34 | 0.80 |
+| RL (PPO) | 3 | 82.3 ± 3.5 | 12.3 ± 1.5 | 5.3 ± 3.2 | 8.64 ± 0.04 | 9.28 ± 0.18 | 0.72 ± 0.03 |
+| RL+SIL | 3 | 87.3 ± 2.3 | 7.7 ± 3.1 | 5.0 ± 2.0 | 8.38 ± 0.04 | 10.04 ± 0.55 | 0.79 ± 0.02 |
+| RL+APF | 3 | 93.0 ± 1.7 | 3.0 ± 2.0 | 4.0 ± 1.0 | 9.24 ± 0.40 | 9.88 ± 0.56 | 0.78 ± 0.01 |
+| RL+SIL+APF | 3 | 96.3 ± 0.6 | 1.0 ± 1.0 | 2.7 ± 0.6 | 8.48 ± 0.34 | 9.67 ± 0.40 | 0.87 ± 0.01 |
+| RL+APF (residual) | 3 | 91.0 ± 1.7 | 1.7 ± 0.6 | 7.3 ± 1.2 | 8.92 ± 0.37 | 10.28 ± 1.26 | 0.79 ± 0.04 |
+| RL+SIL+APF (residual) | 3 | 77.7 ± 9.0 | 1.0 ± 1.0 | 21.3 ± 10.0 | 8.08 ± 0.13 | 9.76 ± 0.22 | 0.71 ± 0.08 |
 
 ### Trap (U-shape local-minimum) maps
 
 | Method | seeds | Success % | Collision % | Timeout % | Path length [m] | Time [s] | SPL |
 |---|---|---|---|---|---|---|---|
 | Random policy | 1 | 0.0 | 100.0 | 0.0 | - | - | 0.00 |
-| APF only | 1 | 0.0 | 0.0 | 100.0 | - | - | 0.00 |
-| RL (PPO) | 3 | 84.0 ± 4.9 | 9.3 ± 5.7 | 6.7 ± 9.4 | 10.08 ± 0.27 | 10.68 ± 0.47 | 0.60 ± 0.03 |
-| RL+SIL | 3 | 74.7 ± 14.8 | 6.0 ± 1.6 | 19.3 ± 13.6 | 10.82 ± 0.85 | 14.88 ± 3.32 | 0.51 ± 0.13 |
-| RL+APF | 3 | 97.3 ± 0.9 | 0.0 ± 0.0 | 2.7 ± 0.9 | 11.17 ± 0.19 | 11.72 ± 0.27 | 0.66 ± 0.01 |
-| RL+SIL+APF | 3 | 95.3 ± 1.9 | 0.7 ± 0.9 | 4.0 ± 2.8 | 14.22 ± 1.26 | 17.90 ± 1.70 | 0.50 ± 0.04 |
-| RL+APF (residual) | 3 | 89.3 ± 4.1 | 0.7 ± 0.9 | 10.0 ± 4.3 | 14.23 ± 2.30 | 16.87 ± 2.89 | 0.48 ± 0.06 |
-| RL+SIL+APF (residual) | 3 | 4.0 ± 4.3 | 0.0 ± 0.0 | 96.0 ± 4.3 | 15.18 ± 2.10 | 24.38 ± 4.38 | 0.02 ± 0.02 |
+| APF only (default gains) | 1 | 0.0 | 0.0 | 100.0 | - | - | 0.00 |
+| APF only (tuned gains) | 1 | 0.0 | 0.0 | 100.0 | - | - | 0.00 |
+| RL (PPO) | 3 | 84.0 ± 6.0 | 9.3 ± 7.0 | 6.7 ± 11.5 | 10.08 ± 0.33 | 10.68 ± 0.58 | 0.60 ± 0.03 |
+| RL+SIL | 3 | 74.7 ± 18.1 | 6.0 ± 2.0 | 19.3 ± 16.7 | 10.82 ± 1.04 | 14.88 ± 4.06 | 0.51 ± 0.16 |
+| RL+APF | 3 | 97.3 ± 1.2 | 0.0 ± 0.0 | 2.7 ± 1.2 | 11.17 ± 0.23 | 11.72 ± 0.33 | 0.66 ± 0.01 |
+| RL+SIL+APF | 3 | 95.3 ± 2.3 | 0.7 ± 1.2 | 4.0 ± 3.5 | 14.22 ± 1.54 | 17.90 ± 2.08 | 0.50 ± 0.05 |
+| RL+APF (residual) | 3 | 89.3 ± 5.0 | 0.7 ± 1.2 | 10.0 ± 5.3 | 14.23 ± 2.82 | 16.87 ± 3.54 | 0.48 ± 0.07 |
+| RL+SIL+APF (residual) | 3 | 4.0 ± 5.3 | 0.0 ± 0.0 | 96.0 ± 5.3 | 15.18 ± 2.98 | 24.38 ± 6.19 | 0.02 ± 0.02 |
 
 ![comparison](results/comparison.png)
 
 ![learning curves](results/learning_curves.png)
 
-*Training curves: success rate over the last 200 training episodes (stochastic policy, mixed maps), mean ± std over 3 seeds; from `results/logs/train/*/progress.csv`. RL+SIL+APF starts later on the x-axis because its APF demonstration steps are counted.*
+*Training curves: success rate over the last 200 training episodes (stochastic policy, mixed maps), mean ± sample std over 3 seeds; from `results/logs/train/*/progress.csv`. RL+SIL+APF starts later on the x-axis because its APF demonstration steps are counted.*
 
 <p>
 <img src="results/apf_local_minimum.png" width="320" alt="APF local minimum">
@@ -196,22 +207,30 @@ Source of every number below: `results/results.md` / `results/results.json`, gen
 
 ### What the numbers say
 
-* **Sanity baselines.** The random policy collides in 98.7 % of episodes (1.3 % success). Every RL variant is far above it. The APF controller never collides, but it **times out on 100 % of the trap maps** (local minimum, see `results/apf_local_minimum.png`) and on 27 % of the random maps. Overall it reaches 48.7 %.
-* **RL vs APF.** Plain PPO reaches 82.9 ± 3.5 % overall (84.0 % on trap maps), so it learns the detour that APF cannot find. It also collides 11.3 ± 2.5 % of the time, where APF never does.
-* **Adding APF to RL** (shaping + APF action as an observation feature) gives the largest single gain: 94.4 ± 0.6 % success, 2.0 % collisions, 97.3 % on trap maps. The trajectories (`results/trajectories.png`) are consistent with a policy that follows the APF suggestion in open space and overrides it near the cup. This is our reading of the figure; we did not measure it directly.
-* **SIL alone** (RL+SIL vs RL): mixed. Better on random maps (87.3 vs 82.3 %) with fewer collisions (7.1 vs 11.3 %), but worse and much more variable on trap maps (74.7 ± 14.8 vs 84.0 ± 4.9 %). Overall the two are about equal (83.1 vs 82.9 %). With 3 seeds this is not a significant difference either way.
-* **RL+SIL+APF** (SIL buffer seeded with APF episodes) has the best overall success (96.0 ± 0.5 %), the fewest collisions among the non-residual RL variants (0.9 %) and the best SPL on random maps (0.87). Compared with RL+APF the gain is small (+1.6 points overall, 3 seeds). On trap maps it is slightly worse (95.3 vs 97.3 %) and takes longer paths (14.2 vs 11.2 m).
-* **Residual-policy integration is worse.** With $a = a_{apf} + a_\theta$, RL+APF (residual) reaches 90.4 %, but it learns the trap maps much later (purple curve). Combined with SIL, the residual variant fails: 53.1 % overall and 4 % on trap maps. Our hypothesis, which we did not test: SIL reinforces the residual ≈ 0 behaviour (pure APF) that succeeds on random maps, and that keeps the agent in the local minimum. Letting the policy *observe* the APF action works much better than *adding* it to the policy output.
+* **Sanity baselines.** The random policy collides in 98.7 % of episodes (1.3 % success); every RL variant is far above it. APF never collides but **times out on 100 % of the trap maps** with either gain setting (local minimum, see `results/apf_local_minimum.png`).
+* **APF tuning matters on random maps.** Tuned gains raise APF from 73.0 % to 86.0 % on random maps (57.3 % vs 48.7 % overall). On random maps the **tuned APF beats plain PPO** (86.0 % vs 82.3 ± 3.5 %) and is on par with RL+SIL (87.3 ± 2.3 %), with zero collisions. The advantage of PPO and RL+SIL over APF comes from the trap maps.
+* **RL vs APF.** Plain PPO reaches 82.9 ± 4.3 % overall and 84.0 ± 6.0 % on trap maps, i.e. it learns the detour APF cannot find, but collides in 11.3 ± 3.1 % of episodes.
+* **Adding APF to RL** (shaping + APF action as an observation feature) gives the largest single gain: 94.4 ± 0.8 % success, 2.0 % collisions, 97.3 % on trap maps, and it also beats tuned APF on random maps (93.0 ± 1.7 % vs 86.0 %). The trajectories (`results/trajectories.png`) are consistent with the policy following the APF suggestion in open space and overriding it near the cup (our reading of the figure, not a measured quantity). These variants were trained with the *default* APF gains; whether tuned gains would help them was not tested.
+* **SIL alone** (RL+SIL vs RL): mixed. Better on random maps (87.3 vs 82.3 % success) with fewer collisions there (7.7 vs 12.3 %), but worse and much more variable on trap maps (74.7 ± 18.1 vs 84.0 ± 6.0 %); overall the two are equal (83.1 vs 82.9 %). With 3 seeds this is not a significant difference either way.
+* **RL+SIL+APF** (SIL buffer seeded with APF episodes) has the best overall success (96.0 ± 0.7 %) and the best SPL on random maps (0.87), but compared with RL+APF the gain is small (+1.6 points overall, 3 seeds) and on trap maps it is slightly worse (95.3 vs 97.3 %) with longer paths (14.2 vs 11.2 m).
+* **Residual-policy integration is worse.** With $a = a_{apf} + a_\theta$, RL+APF (residual) reaches 90.4 % but learns the trap maps much later (purple curve). Combined with SIL it fails (53.1 % overall, 4 % on trap maps). Our untested hypothesis: SIL reinforces the residual ≈ 0 behaviour (pure APF) that succeeds on random maps, which keeps the agent in the local minimum. Letting the policy *observe* the APF action worked much better than *adding* it to the output.
+
+**Other runs.** Before the reported ablation, two 200k-step pilot runs (`ppo_apf` and `ppo_sil_apf`, seed 0, output in the git-ignored `runs_pilot/`) were used only to check that training works. Before those, an aborted pilot of the four original configs (PPO, PPO+SIL, and the residual form of RL+APF and RL+SIL+APF), stopped by hand at ≈200k steps and then deleted, showed the residual variants stuck on trap maps. That is why the non-residual `apf_obs` variant was added. No pilot was used for evaluation or for choosing evaluation seeds.
+
+### Test-suite mutation check
+
+`scripts/mutation_check.py` applies 10 hand-written bugs (one at a time, in a temporary copy) and runs the test suite: the current tests kill **10/10**, the tests of commit `43cff50` killed 2/10 (`results/logs/mutation_check.txt`). The mutants cover SIL discounting, SIL priority refresh, deterministic evaluation, counting APF-demo steps, timeout/collision/goal outcome rules (a step that both collides and reaches the goal counts as a **collision**), the 6 m start–goal distance and the reachability checks of both map generators.
 
 ## Limitations
 
 * **Small scale.** 3 seeds × 600k steps per variant, one environment family. Differences of 1–2 points (e.g. RL+SIL+APF vs RL+APF) are within seed noise. The std over 3 seeds is a rough estimate.
+* **APF gains.** The RL+APF variants use the untuned default APF gains; the tuned gains were found afterwards and only used for the APF-only baseline.
 * **Privileged APF.** The APF uses exact obstacle geometry, while the RL policy only sees lidar. The "APF" variants therefore get extra information through the APF feature and shaping. An APF built from lidar points would be a fairer comparison.
 * **Simplified world.** Point-mass unicycle kinematics without dynamics, noise-free lidar, static obstacles, axis-aligned rectangles, and discrete-time collision checking (0.2 m steps vs 0.25 m robot radius).
 * **Trap maps are one kind of local minimum** (a U-cup with the goal behind it). Other kinds (narrow passages, goals next to obstacles) were not tested separately.
 * **Shaping without terminal zeroing.** The potential-based shaping term does not set $\Phi(s_T)=0$ on termination, so policy invariance holds only approximately.
 * **SIL details.** The buffer is FIFO (100k transitions), sampling is prioritised without importance weights, and there is no SIL entropy term. The SIL value-loss weight is 0.01, as in the paper. No hyper-parameter search was done for any method. All runs use the defaults in `configs/base.yaml`.
-* **Wall-clock time.** One 600k-step run should take ≈ 9–10 min when it runs alone. This is extrapolated from a 20k-step timing run (≈ 1.8 s per 2048-step PPO iteration) that was not kept as a log. The reported runs took 40–75 min each because 12 ran at once on one machine (`results/logs/train/*/train_summary.json`).
+* **Wall-clock time.** No isolated single-run timing was logged, so none is claimed. The reported runs took 40–75 min each (`time_s` in `results/logs/train/*/train_summary.json`) while 12 ran in parallel on one 14-thread CPU machine, which also appeared to pause at least once.
 
 ## TODO
 
