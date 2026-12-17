@@ -6,6 +6,8 @@ import argparse
 import json
 import re
 import shutil
+import sys
+import warnings
 from collections import defaultdict
 from multiprocessing import Pool
 from pathlib import Path
@@ -101,8 +103,9 @@ def plot_bars(agg, path):
         ax.set_ylim(0, 1.05)
         ax.set_title(title)
         ax.grid(axis="y", alpha=0.3)
-    axes[0].legend(fontsize=7, loc="upper left", ncol=2)
-    fig.tight_layout()
+    h, lab = axes[0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=len(methods), fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
     fig.savefig(path, dpi=110)
     plt.close(fig)
 
@@ -133,7 +136,9 @@ def plot_curves(run_dirs_by_method, path, smooth=5):
             steps = curves[0][0][:n]
             ys = np.array([c[1][:n] for c in curves])
             ys = np.array([trailing_mean(y, smooth) for y in ys])
-            mu, sd = np.nanmean(ys, 0), np.nanstd(ys, 0)
+            with warnings.catch_warnings():  # early iterations may have no trap episodes yet (all-NaN)
+                warnings.simplefilter("ignore", RuntimeWarning)
+                mu, sd = np.nanmean(ys, 0), np.nanstd(ys, 0)
             ax.plot(steps, mu, color=COLOR[m], label=LABEL[m])
             ax.fill_between(steps, mu - sd, mu + sd, color=COLOR[m], alpha=0.15)
             ax.set_title(title)
@@ -142,11 +147,12 @@ def plot_curves(run_dirs_by_method, path, smooth=5):
             ax.grid(alpha=0.3)
     axes[0].legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig(path, dpi=110)
+    fig.savefig(path, dpi=80)
     plt.close(fig)
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--out", default="results")
