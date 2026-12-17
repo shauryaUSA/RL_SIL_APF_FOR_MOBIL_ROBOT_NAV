@@ -103,6 +103,7 @@ def test_timeout_truncates():
     for i in range(5):
         _, _, term, trunc, info = env.step(np.array([-1.0, 1.0]))  # spin in place
     assert trunc and not term and info["is_timeout"]
+    assert not info["is_success"] and not info["is_collision"]
 
 
 def test_lidar_ranges_known_geometry():
@@ -139,7 +140,7 @@ def test_generated_maps_are_valid(mode):
         r = env.cfg.robot_radius
         assert env.world.min_distance(env.start) > r
         assert env.world.min_distance(env.goal) > r
-        assert np.linalg.norm(env.goal - env.start) >= 4.0
+        assert np.linalg.norm(env.goal - env.start) >= env.cfg.min_start_goal_dist
         assert env.world.reachable(env.start, env.goal, r)
 
 
@@ -195,3 +196,39 @@ def test_goal_reached_from_distance_triggers_only_inside_goal_radius():
     assert not term and not info["is_success"]
     _, _, term, _, info = env.step(np.array([1.0, 0.0]))
     assert term and info["is_success"] and not info["is_collision"]
+
+
+def test_collision_and_goal_in_same_step_counts_as_collision():
+    """Explicit precedence rule: collision wins over goal-reaching within one step."""
+    env = NavEnv()
+    world = World(10.0, circles=[[2.6, 5.0, 0.2]])  # obstacle right next to the goal
+    env.reset(seed=0, options={"world": world, "start": [2.0, 5.0], "goal": [2.3, 5.0]})
+    env.pose = np.array([2.0, 5.0, 0.0])
+    env.prev_dist = env._goal_dist()
+    env.prev_phi = env._shaping_potential()
+    assert env.world.min_distance(env.pose[:2]) > env.cfg.robot_radius  # not colliding before the step
+    _, r, term, trunc, info = env.step(np.array([1.0, 0.0]))  # ends 0.1 m from goal, 0.2 m from obstacle
+    assert env._goal_dist() < env.cfg.goal_radius
+    assert term and not trunc
+    assert info["is_collision"] and not info["is_success"]
+    c = env.cfg
+    assert r == pytest.approx(c.progress_coef * 0.2 - c.step_penalty - c.collision_penalty)
+
+
+def test_trap_generation_calls_reachability_check(monkeypatch):
+    calls = []
+    orig = World.reachable
+
+    def spy(self, *a, **k):
+        calls.append(1)
+        return orig(self, *a, **k)
+
+    monkeypatch.setattr(World, "reachable", spy)
+    NavEnv(EnvConfig(map_mode="trap")).reset(seed=0)
+    assert calls, "trap map generator must check reachability"
+    # and its verdict is honoured: an always-unreachable world cannot be generated
+    monkeypatch.setattr(World, "reachable", lambda self, *a, **k: False)
+    with pytest.raises(RuntimeError):
+        NavEnv(EnvConfig(map_mode="trap")).reset(seed=0)
+    with pytest.raises(RuntimeError):
+        NavEnv(EnvConfig(map_mode="random")).reset(seed=0)

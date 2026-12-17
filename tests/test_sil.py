@@ -22,6 +22,12 @@ def test_add_episode_stores_returns():
     np.testing.assert_allclose(buf.ret[:3], [3.0, 2.0, 1.0])
 
 
+def test_add_episode_uses_discount():
+    buf = SILBuffer(10, obs_dim=3, act_dim=2, gamma=0.9, rng=np.random.default_rng(0))
+    buf.add_episode(np.ones((3, 3)), np.zeros((3, 2)), [1.0, 0.0, 2.0])
+    np.testing.assert_allclose(buf.ret[:3], [1.0 + 0.81 * 2.0, 0.9 * 2.0, 2.0], rtol=1e-6)
+
+
 def test_buffer_wraps_around_fifo():
     buf = make_buf(cap=5)
     buf.add_episode(np.zeros((4, 3)), np.zeros((4, 2)), [0.0] * 4)
@@ -100,7 +106,10 @@ def test_agent_sil_update_changes_policy_towards_good_actions():
     act = np.tile(np.array([[0.8, -0.6]], np.float32), (64, 1))
     agent.sil_buffer.add_episode(obs, act, [1.0] * 64)
     before = agent.net.pi(torch.zeros(1, 3)).detach().numpy()[0]
+    prio_before = agent.sil_buffer.prio[:64].copy()
     stats = agent.sil_update()
     after = agent.net.pi(torch.zeros(1, 3)).detach().numpy()[0]
+    # priorities of sampled transitions were refreshed with (R - V)+ (initial value is max_prio = 1.0)
+    assert not np.allclose(agent.sil_buffer.prio[:64], prio_before)
     assert stats["sil_frac_pos"] > 0
     assert np.linalg.norm(after - act[0]) < np.linalg.norm(before - act[0]) - 0.3

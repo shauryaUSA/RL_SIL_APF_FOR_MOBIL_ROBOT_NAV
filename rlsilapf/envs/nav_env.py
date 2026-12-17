@@ -19,7 +19,8 @@ Reward::
         [+ c_apf (gamma * Phi(s_{t+1}) - Phi(s_t)),  Phi = -min(U_rep, cap)]   (APF shaping)
         - R_col on collision, + R_goal on success
 
-Termination on collision or goal; truncation after ``max_steps``.
+Termination on collision or goal (collision takes precedence when both happen in
+the same step); truncation after ``max_steps``.
 """
 
 from __future__ import annotations
@@ -131,6 +132,8 @@ class NavEnv(gym.Env):
             clearance = c.robot_radius + 0.3
             if world.min_distance(start) <= clearance or world.min_distance(goal) <= clearance:
                 continue
+            if np.linalg.norm(goal - start) < c.min_start_goal_dist:
+                continue
             if world.reachable(start, goal, c.robot_radius + 0.05):
                 return world, start, goal
         raise RuntimeError("failed to generate a trap map")
@@ -185,6 +188,9 @@ class NavEnv(gym.Env):
             reward += c.apf_shaping_coef * (c.shaping_gamma * phi - self.prev_phi)
         self.prev_dist, self.prev_phi = d, phi
 
+        # Outcome precedence: if the robot collides and enters the goal region in the
+        # same step, the step counts as a COLLISION (penalty, no success reward,
+        # is_success=False). A goal reached by driving through an obstacle is not a success.
         terminated = False
         if collided:
             reward -= c.collision_penalty

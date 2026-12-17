@@ -32,6 +32,18 @@ def eval_suite(n_random: int = 100, n_trap: int = 50, seed: int = 0) -> list[tup
     return suite
 
 
+TUNE_SEED_OFFSET = 3_000_000  # maps for tuning baselines (e.g. APF gains); never used for evaluation
+
+
+def tuning_suite(n_random: int = 100, n_trap: int = 50) -> list[tuple[int, str]]:
+    """Maps for baseline tuning: disjoint from both the evaluation suite and training seeds."""
+    assert n_random <= 500 and n_trap <= 500
+    suite = [(TUNE_SEED_OFFSET + i, "random") for i in range(n_random)] + \
+            [(TUNE_SEED_OFFSET + 500 + i, "trap") for i in range(n_trap)]
+    assert not any(is_eval_seed(s) or s < TRAIN_SEED_LIMIT for s, _ in suite), "tuning maps overlap eval/train"
+    return suite
+
+
 def load_run(run_dir: str | Path) -> tuple[Config, ActorCritic]:
     run_dir = Path(run_dir)
     with open(run_dir / "config.yaml") as f:

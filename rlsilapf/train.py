@@ -79,7 +79,7 @@ def train(cfg: Config, run_dir: str | Path | None = None, verbose: bool = True) 
     ep_act = [[] for _ in range(N)]
     ep_rew = [[] for _ in range(N)]
     recent = deque(maxlen=200)
-    global_step, n_episodes = 0, 0
+    global_step, n_episodes, demo_steps = 0, 0, 0
     if agent.sil_buffer is not None and cfg.sil.apf_demo_episodes > 0:
         demos, demo_steps, demo_succ = collect_apf_demos(cfg, cfg.sil.apf_demo_episodes, cfg.seed)
         for o, a, r in demos:
@@ -161,6 +161,6 @@ def train(cfg: Config, run_dir: str | Path | None = None, verbose: bool = True) 
     log_f.close()
     torch.save(agent.net.state_dict(), run_dir / "model.pt")
     with open(run_dir / "train_summary.json", "w") as f:
-        json.dump({"global_step": global_step, "episodes": n_episodes, "time_s": time.time() - t0,
+        json.dump({"global_step": global_step, "demo_steps": demo_steps, "episodes": n_episodes, "time_s": time.time() - t0,
                    "obs_dim": obs_dim, "act_dim": act_dim}, f, indent=2)
     return run_dir

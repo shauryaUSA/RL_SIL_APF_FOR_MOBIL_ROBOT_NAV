@@ -36,3 +36,34 @@ def test_training_and_eval_seeds_are_disjoint():
     assert not any(is_eval_seed(s) for s in train_seeds)
     with pytest.raises(AssertionError):
         train_reset_seed(100, 0)  # would land in the eval range
+
+
+def test_eval_policy_is_deterministic_by_default():
+    import numpy as np
+    import torch
+
+    from rlsilapf.agents.ppo import ActorCritic
+    from rlsilapf.evaluate import rl_policy
+
+    torch.manual_seed(0)
+    net = ActorCritic(5, 2, hidden=16, init_log_std=0.5)  # large std: sampling would be obvious
+    pol = rl_policy(net)
+    obs = np.linspace(-1, 1, 5).astype(np.float32)
+    a1, a2 = pol(obs, None), pol(obs, None)
+    np.testing.assert_array_equal(a1, a2)
+    np.testing.assert_allclose(a1, net.pi(torch.as_tensor(obs[None])).detach().numpy()[0], atol=1e-6)
+
+
+def test_global_step_counts_apf_demo_steps(tmp_path):
+    import json
+
+    from rlsilapf.train import train
+
+    cfg = load_config(CFG / "ppo_sil_apf.yaml", [
+        "total_steps=3000", "ppo.n_envs=2", "ppo.n_steps=64", "ppo.epochs=1", "ppo.minibatch_size=64",
+        "sil.apf_demo_episodes=3", "sil.min_size=10", "env.max_steps=60"])
+    train(cfg, tmp_path / "run", verbose=False)
+    summ = json.loads((tmp_path / "run" / "train_summary.json").read_text())
+    assert summ["demo_steps"] > 0
+    n_iters = max(1, (3000 - summ["demo_steps"]) // (2 * 64))
+    assert summ["global_step"] == summ["demo_steps"] + n_iters * 2 * 64
