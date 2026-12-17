@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT = ["ppo", "ppo_sil", "ppo_apf", "ppo_sil_apf"]
+DEFAULT = ["ppo", "ppo_sil", "ppo_apf", "ppo_sil_apf", "ppo_apf_residual", "ppo_sil_apf_residual"]
 
 
 def main():

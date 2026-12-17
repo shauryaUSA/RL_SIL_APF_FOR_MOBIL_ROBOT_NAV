@@ -66,7 +66,7 @@ def apf_local_minimum_figure(seed, path):
     plt.close(fig)
 
 
-def gif(cfg, pol, wrap, seed, mode, path, every=2):
+def gif(cfg, pol, wrap, seed, mode, path, every=3, size=240):
     from PIL import Image
 
     env = make_env(cfg, render_mode="rgb_array") if wrap else NavEnv(cfg.env, cfg.apf, render_mode="rgb_array")
@@ -81,8 +81,8 @@ def gif(cfg, pol, wrap, seed, mode, path, every=2):
         if term or trunc:
             break
     env.close()
-    imgs = [Image.fromarray(f).resize((300, 300)) for f in frames]
-    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=80, loop=0, optimize=True)
+    imgs = [Image.fromarray(f).resize((size, size)).convert("P", palette=Image.ADAPTIVE, colors=32) for f in frames]
+    imgs[0].save(path, save_all=True, append_images=imgs[1:], duration=100, loop=0, optimize=True)
 
 
 def main():

@@ -5,6 +5,7 @@
 import argparse
 import json
 import re
+import shutil
 from collections import defaultdict
 from multiprocessing import Pool
 from pathlib import Path
@@ -15,15 +16,18 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-import pandas_free_csv  # noqa: E402,F401  (tiny local csv reader, see below)
+import pandas_free_csv  # noqa: E402  (tiny local csv reader)
 
 from rlsilapf.config import Config  # noqa: E402
-from rlsilapf.evaluate import apf_policy, eval_suite, evaluate, load_run, rl_policy  # noqa: E402
+from rlsilapf.evaluate import apf_policy, eval_suite, evaluate, load_run, random_policy, rl_policy  # noqa: E402
 
-ORDER = ["apf", "ppo", "ppo_sil", "ppo_apf", "ppo_sil_apf"]
-LABEL = {"apf": "APF only", "ppo": "RL (PPO)", "ppo_sil": "RL+SIL", "ppo_apf": "RL+APF",
-         "ppo_sil_apf": "RL+SIL+APF"}
-COLOR = {"apf": "#7f7f7f", "ppo": "#1f77b4", "ppo_sil": "#2ca02c", "ppo_apf": "#ff7f0e", "ppo_sil_apf": "#d62728"}
+ORDER = ["random", "apf", "ppo", "ppo_sil", "ppo_apf", "ppo_sil_apf", "ppo_apf_residual", "ppo_sil_apf_residual"]
+LABEL = {"random": "Random policy", "apf": "APF only", "ppo": "RL (PPO)", "ppo_sil": "RL+SIL", "ppo_apf": "RL+APF",
+         "ppo_sil_apf": "RL+SIL+APF", "ppo_apf_residual": "RL+APF (residual)",
+         "ppo_sil_apf_residual": "RL+SIL+APF (residual)"}
+COLOR = {"random": "#bcbd22", "apf": "#7f7f7f", "ppo": "#1f77b4", "ppo_sil": "#2ca02c", "ppo_apf": "#ff7f0e",
+         "ppo_sil_apf": "#d62728", "ppo_apf_residual": "#9467bd", "ppo_sil_apf_residual": "#8c564b"}
+EP_KEYS = ["seed", "map_type", "success", "collision", "timeout", "path_length", "steps", "return"]
 METRICS = ["success_rate", "collision_rate", "timeout_rate", "path_length", "time_s", "spl"]
 
 
@@ -34,13 +38,14 @@ def _eval_run(args):
     torch.set_num_threads(1)
     cfg, net = load_run(run_dir)
     res = evaluate(cfg, rl_policy(net), eval_suite(n_random, n_trap))
-    res.pop("episodes")
+    res["episodes"] = [{k: e[k] for k in EP_KEYS} for e in res["episodes"]]
     return str(run_dir), res
 
 
-def _eval_apf(n_random, n_trap):
-    res = evaluate(Config(), apf_policy, eval_suite(n_random, n_trap), wrap=False)
-    res.pop("episodes")
+def _eval_baseline(name, n_random, n_trap):
+    pol = apf_policy if name == "apf" else random_policy(0)
+    res = evaluate(Config(), pol, eval_suite(n_random, n_trap), wrap=False)
+    res["episodes"] = [{k: e[k] for k in EP_KEYS} for e in res["episodes"]]
     return res
 
 
@@ -83,7 +88,7 @@ def markdown_table(agg, split):
 
 def plot_bars(agg, path):
     methods = [m for m in ORDER if m in agg]
-    fig, axes = plt.subplots(1, 3, figsize=(13, 3.6))
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4))
     for ax, (metric, title) in zip(axes, [("success_rate", "Success rate"), ("collision_rate", "Collision rate"),
                                           ("timeout_rate", "Timeout rate")]):
         x = np.arange(3)
@@ -96,10 +101,20 @@ def plot_bars(agg, path):
         ax.set_ylim(0, 1.05)
         ax.set_title(title)
         ax.grid(axis="y", alpha=0.3)
-    axes[0].legend(fontsize=8, loc="upper right")
+    axes[0].legend(fontsize=7, loc="upper left", ncol=2)
     fig.tight_layout()
     fig.savefig(path, dpi=110)
     plt.close(fig)
+
+
+def trailing_mean(y, w):
+    """Trailing moving average that ignores NaNs (no edge artefacts)."""
+    out = np.full(len(y), np.nan)
+    for i in range(len(y)):
+        seg = y[max(0, i - w + 1): i + 1]
+        if np.isfinite(seg).any():
+            out[i] = np.nanmean(seg)
+    return out
 
 
 def plot_curves(run_dirs_by_method, path, smooth=5):
@@ -108,8 +123,8 @@ def plot_curves(run_dirs_by_method, path, smooth=5):
         if m not in run_dirs_by_method:
             continue
         for ax, col, title in zip(axes, ["success_rate", "success_random", "success_trap"],
-                                  ["Training success (all maps)", "Training success (random maps)",
-                                   "Training success (trap maps)"]):
+                                  ["Training success, all maps (last 200 eps)", "Training success, random maps",
+                                   "Training success, trap maps"]):
             curves = []
             for rd in run_dirs_by_method[m]:
                 d = pandas_free_csv.read(Path(rd) / "progress.csv")
@@ -117,8 +132,8 @@ def plot_curves(run_dirs_by_method, path, smooth=5):
             n = min(len(c[0]) for c in curves)
             steps = curves[0][0][:n]
             ys = np.array([c[1][:n] for c in curves])
-            ys = np.array([np.convolve(np.nan_to_num(y, nan=0.0), np.ones(smooth) / smooth, mode="same") for y in ys])
-            mu, sd = ys.mean(0), ys.std(0)
+            ys = np.array([trailing_mean(y, smooth) for y in ys])
+            mu, sd = np.nanmean(ys, 0), np.nanstd(ys, 0)
             ax.plot(steps, mu, color=COLOR[m], label=LABEL[m])
             ax.fill_between(steps, mu - sd, mu + sd, color=COLOR[m], alpha=0.15)
             ax.set_title(title)
@@ -149,19 +164,48 @@ def main():
             run_dirs[mt.group(1)].append(d)
     jobs = [(d, args.n_random, args.n_trap) for ds in run_dirs.values() for d in ds]
     with Pool(min(args.jobs, max(1, len(jobs)))) as pool:
-        apf_async = pool.apply_async(_eval_apf, (args.n_random, args.n_trap))
+        base_async = {b: pool.apply_async(_eval_baseline, (b, args.n_random, args.n_trap)) for b in ("random", "apf")}
         per_run = dict(pool.map(_eval_run, jobs))
-        apf_res = apf_async.get()
+        base_res = {b: a.get() for b, a in base_async.items()}
 
-    by_method = {"apf": [apf_res]}
+    # raw per-episode outcomes for auditing
+    logs = out / "logs"
+    logs.mkdir(exist_ok=True)
+    with open(logs / "eval_episodes.csv", "w", newline="") as f:
+        f.write("run," + ",".join(EP_KEYS) + "\n")
+        for name, res in [*base_res.items(), *((Path(k).name, v) for k, v in per_run.items())]:
+            for e in res["episodes"]:
+                f.write(name + "," + ",".join(str(round(e[k], 4) if isinstance(e[k], float) else e[k])
+                                              for k in EP_KEYS) + "\n")
+            res.pop("episodes")
+
+    # copy training logs (progress.csv, stdout, config, summary) next to the results
+    for ds in run_dirs.values():
+        for d in ds:
+            dst = logs / "train" / d.name
+            dst.mkdir(parents=True, exist_ok=True)
+            for fn in ("progress.csv", "config.yaml", "train_summary.json"):
+                if (d / fn).exists():
+                    shutil.copy(d / fn, dst / fn)
+            stdout = Path(args.runs) / "logs" / f"{d.name}.log"
+            if stdout.exists():
+                shutil.copy(stdout, dst / "stdout.log")
+
+    by_method = {b: [r] for b, r in base_res.items()}
     for m, ds in run_dirs.items():
         by_method[m] = [per_run[str(d)] for d in ds]
     agg = aggregate(by_method)
     with open(out / "results.json", "w") as f:
-        json.dump({"aggregate": agg, "per_run": per_run, "apf": apf_res,
-                   "suite": {"n_random": args.n_random, "n_trap": args.n_trap}}, f, indent=2)
-    md = (f"Evaluation suite: {args.n_random} random maps + {args.n_trap} trap maps (fixed seeds), "
-          f"deterministic policies; mean ± std over training seeds. Path length / time over successful episodes.\n\n")
+        json.dump({"aggregate": agg, "per_run": {Path(k).name: v for k, v in per_run.items()},
+                   "baselines": base_res, "suite": {"n_random": args.n_random, "n_trap": args.n_trap}}, f, indent=2)
+    n_seeds = {m: len(v) for m, v in by_method.items()}
+    md = (f"Evaluation suite: {args.n_random} random maps + {args.n_trap} trap maps = "
+          f"{args.n_random + args.n_trap} episodes per policy, held-out map seeds (identical for every method, "
+          f"disjoint from training seeds); deterministic policies (random baseline: uniform actions, RNG seed 0). "
+          f"Mean ± std over training seeds (column `seeds`; APF and random do not depend on training and have a "
+          f"single entry). Path length and time are over successful episodes only. "
+          f"Raw per-episode outcomes: `results/logs/eval_episodes.csv`.\n\n")
+    assert all(n >= 1 for n in n_seeds.values())
     for split, title in [("all", "All maps"), ("random", "Random maps"), ("trap", "Trap (U-shape local-minimum) maps")]:
         md += f"### {title}\n\n" + markdown_table(agg, split) + "\n"
     (out / "results.md").write_text(md, encoding="utf-8")
