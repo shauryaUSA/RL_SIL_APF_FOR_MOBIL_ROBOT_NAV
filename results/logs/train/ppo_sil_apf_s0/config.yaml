@@ -1,0 +1,63 @@
+name: ppo_sil_apf
+seed: 0
+total_steps: 600000
+apf_obs: true
+residual_apf: false
+residual_scale: 1.0
+env:
+  arena_size: 10.0
+  robot_radius: 0.25
+  dt: 0.2
+  v_max: 1.0
+  w_max: 2.0
+  n_rays: 24
+  lidar_range: 4.0
+  max_steps: 250
+  goal_radius: 0.4
+  n_obstacles_min: 4
+  n_obstacles_max: 8
+  min_start_goal_dist: 6.0
+  map_mode: mixed
+  trap_prob: 0.3
+  progress_coef: 1.0
+  step_penalty: 0.01
+  collision_penalty: 10.0
+  success_reward: 10.0
+  apf_shaping: true
+  apf_shaping_coef: 1.0
+  shaping_gamma: 0.99
+apf:
+  k_att: 1.0
+  d_star: 2.0
+  eta: 0.5
+  rho0: 1.0
+  k_omega: 2.5
+  f_sat: 1.0
+  u_rep_cap: 5.0
+ppo:
+  n_envs: 16
+  n_steps: 128
+  epochs: 10
+  minibatch_size: 512
+  lr: 0.0003
+  gamma: 0.99
+  gae_lambda: 0.95
+  clip: 0.2
+  ent_coef: 0.0
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  hidden: 128
+  init_log_std: -0.5
+  target_kl: 0.03
+sil:
+  enabled: true
+  capacity: 100000
+  batch_size: 256
+  n_updates: 4
+  value_coef: 0.01
+  alpha: 0.6
+  lr: 0.0003
+  min_size: 2000
+  apf_demo_episodes: 200
+out_dir: runs
+log_interval: 5

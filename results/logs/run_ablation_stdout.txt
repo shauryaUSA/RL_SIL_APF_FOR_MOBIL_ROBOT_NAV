@@ -1,0 +1,36 @@
+started ppo seed 0
+started ppo_sil seed 0
+started ppo_apf seed 0
+started ppo_sil_apf seed 0
+started ppo_apf_residual seed 0
+started ppo_sil_apf_residual seed 0
+started ppo seed 1
+started ppo_sil seed 1
+started ppo_apf seed 1
+started ppo_sil_apf seed 1
+started ppo_apf_residual seed 1
+started ppo_sil_apf_residual seed 1
+finished ppo seed 0 (rc=0) after 4210s
+started ppo seed 2
+finished ppo_sil seed 1 (rc=0) after 4223s
+started ppo_sil seed 2
+finished ppo seed 1 (rc=0) after 4229s
+started ppo_apf seed 2
+finished ppo_sil seed 0 (rc=0) after 4291s
+started ppo_sil_apf seed 2
+finished ppo_apf_residual seed 0 (rc=0) after 4301s
+started ppo_apf_residual seed 2
+finished ppo_sil_apf_residual seed 0 (rc=0) after 4368s
+started ppo_sil_apf_residual seed 2
+finished ppo_sil_apf_residual seed 1 (rc=0) after 4420s
+finished ppo_apf seed 1 (rc=0) after 4456s
+finished ppo_apf_residual seed 1 (rc=0) after 4472s
+finished ppo_sil_apf seed 0 (rc=0) after 4502s
+finished ppo_sil_apf seed 1 (rc=0) after 4502s
+finished ppo_apf seed 0 (rc=0) after 4527s
+finished ppo seed 2 (rc=0) after 6808s
+finished ppo_sil seed 2 (rc=0) after 6828s
+finished ppo_apf_residual seed 2 (rc=0) after 6884s
+finished ppo_sil_apf_residual seed 2 (rc=0) after 6894s
+finished ppo_sil_apf seed 2 (rc=0) after 6959s
+finished ppo_apf seed 2 (rc=0) after 6979s

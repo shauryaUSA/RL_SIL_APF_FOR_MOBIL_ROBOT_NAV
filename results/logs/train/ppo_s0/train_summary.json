@@ -1,0 +1,7 @@
+{
+  "global_step": 598016,
+  "episodes": 8721,
+  "time_s": 4117.145847558975,
+  "obs_dim": 29,
+  "act_dim": 2
+}

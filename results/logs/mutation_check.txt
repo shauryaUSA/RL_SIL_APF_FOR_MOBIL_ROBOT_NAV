@@ -1,0 +1,15 @@
+unmutated code: all current tests pass
+mutant                           old tests (43cff50)    current tests   description
+sil_return_ignores_gamma         KILLED                 KILLED          SIL buffer returns computed without discount
+eval_policy_stochastic           survived               KILLED          rl_policy samples instead of using the mean by default
+demo_steps_not_counted           survived               KILLED          APF demo steps not counted in global_step
+sil_priorities_not_updated       survived               KILLED          SIL priorities never refreshed after an update
+timeout_counts_as_success        KILLED                 KILLED          truncated episodes reported as success
+success_despite_collision        survived               KILLED          goal + collision in one step reported as success
+goal_checked_before_collision    survived               KILLED          goal reward/termination takes precedence over collision
+random_min_dist_relaxed          survived               KILLED          random maps accept start-goal distance >= 4 m instead of 6 m
+trap_reachability_skipped        survived               KILLED          trap maps returned without reachability check
+random_reachability_skipped      survived               KILLED          random maps returned without reachability check
+
+current tests kill 10/10 mutants
+old tests (43cff50) kill 2/10 mutants

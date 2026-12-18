@@ -1,0 +1,11 @@
+# RL + SIL + APF: as ppo_apf, plus SIL whose replay buffer is seeded with APF-controller
+# episodes. SIL's (R - V)+ filter imitates APF where it succeeded and ignores its
+# local-minimum failures.
+base: base.yaml
+name: ppo_sil_apf
+apf_obs: true
+env:
+  apf_shaping: true
+sil:
+  enabled: true
+  apf_demo_episodes: 200

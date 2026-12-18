@@ -1,0 +1,1945 @@
+{
+  "selected": {
+    "eta": 0.05,
+    "rho0": 0.25,
+    "k_omega": 5.0
+  },
+  "default": {
+    "eta": 0.5,
+    "rho0": 1.0,
+    "k_omega": 2.5
+  },
+  "grid": {
+    "eta": [
+      0.005,
+      0.01,
+      0.02,
+      0.05,
+      0.1,
+      0.25,
+      0.5
+    ],
+    "rho0": [
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "k_omega": [
+      2.5,
+      5.0
+    ]
+  },
+  "tuning_suite": {
+    "n_random": 100,
+    "n_trap": 50,
+    "seed_offset": 3000000
+  },
+  "selection_rule": "max success_rate (all tuning maps), then min collision_rate, then min path",
+  "results": [
+    {
+      "params": {
+        "eta": 0.05,
+        "rho0": 0.25,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.62,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38,
+        "path_length": 7.581166405801378,
+        "time_s": 10.270967741935486,
+        "spl": 0.5871485161229221
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.93,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.07,
+        "path_length": 7.581166405801378,
+        "time_s": 10.270967741935486,
+        "spl": 0.8807227741843832
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.5,
+        "rho0": 0.25,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.62,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38,
+        "path_length": 7.632205927416701,
+        "time_s": 10.698924731182798,
+        "spl": 0.5845648730897594
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.93,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.07,
+        "path_length": 7.632205927416701,
+        "time_s": 10.698924731182798,
+        "spl": 0.876847309634639
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.1,
+        "rho0": 0.25,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.62,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38,
+        "path_length": 7.656073061799963,
+        "time_s": 10.692473118279572,
+        "spl": 0.5845993526726376
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.93,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.07,
+        "path_length": 7.656073061799963,
+        "time_s": 10.692473118279572,
+        "spl": 0.8768990290089563
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.02,
+        "rho0": 0.75,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6133333333333333,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38666666666666666,
+        "path_length": 7.579439575090713,
+        "time_s": 9.534782608695652,
+        "spl": 0.5829835518705233
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.92,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.08,
+        "path_length": 7.579439575090713,
+        "time_s": 9.534782608695652,
+        "spl": 0.8744753278057851
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.25,
+        "rho0": 0.25,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6133333333333333,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38666666666666666,
+        "path_length": 7.584269011250306,
+        "time_s": 10.61304347826087,
+        "spl": 0.5787313011750854
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.92,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.08,
+        "path_length": 7.584269011250306,
+        "time_s": 10.61304347826087,
+        "spl": 0.8680969517626284
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.02,
+        "rho0": 0.75,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6133333333333333,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38666666666666666,
+        "path_length": 7.58864964117309,
+        "time_s": 9.654347826086957,
+        "spl": 0.5825137253682579
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.92,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.08,
+        "path_length": 7.58864964117309,
+        "time_s": 9.654347826086957,
+        "spl": 0.8737705880523867
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.02,
+        "rho0": 1.0,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6133333333333333,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38666666666666666,
+        "path_length": 7.589169172105243,
+        "time_s": 9.693478260869567,
+        "spl": 0.582359354698735
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.92,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.08,
+        "path_length": 7.589169172105243,
+        "time_s": 9.693478260869567,
+        "spl": 0.8735390320481023
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.25,
+        "rho0": 0.25,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6133333333333333,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38666666666666666,
+        "path_length": 7.594560125087975,
+        "time_s": 10.380434782608695,
+        "spl": 0.5814101955439412
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.92,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.08,
+        "path_length": 7.594560125087975,
+        "time_s": 10.380434782608695,
+        "spl": 0.8721152933159118
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.5,
+        "rho0": 0.25,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6133333333333333,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.38666666666666666,
+        "path_length": 7.656060433366394,
+        "time_s": 11.056521739130437,
+        "spl": 0.575578471540766
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.92,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.08,
+        "path_length": 7.656060433366394,
+        "time_s": 11.056521739130437,
+        "spl": 0.863367707311149
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.01,
+        "rho0": 0.75,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6133333333333333,
+        "collision_rate": 0.006666666666666667,
+        "timeout_rate": 0.38,
+        "path_length": 7.509721239900425,
+        "time_s": 9.471739130434784,
+        "spl": 0.5843062918416916
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.92,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.08,
+        "path_length": 7.509721239900425,
+        "time_s": 9.471739130434784,
+        "spl": 0.8764594377625373
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.02,
+        "timeout_rate": 0.98,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.01,
+        "rho0": 1.0,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6133333333333333,
+        "collision_rate": 0.006666666666666667,
+        "timeout_rate": 0.38,
+        "path_length": 7.560054097973923,
+        "time_s": 9.484782608695653,
+        "spl": 0.5839301524620452
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.92,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.08,
+        "path_length": 7.560054097973923,
+        "time_s": 9.484782608695653,
+        "spl": 0.8758952286930678
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.02,
+        "timeout_rate": 0.98,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.1,
+        "rho0": 0.25,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6066666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.3933333333333333,
+        "path_length": 7.544878387990379,
+        "time_s": 10.081318681318681,
+        "spl": 0.5757468914600804
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.91,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.09,
+        "path_length": 7.544878387990379,
+        "time_s": 10.081318681318681,
+        "spl": 0.8636203371901208
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.02,
+        "rho0": 0.5,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6066666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.3933333333333333,
+        "path_length": 7.550249686507099,
+        "time_s": 9.516483516483518,
+        "spl": 0.577991574912571
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.91,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.09,
+        "path_length": 7.550249686507099,
+        "time_s": 9.516483516483518,
+        "spl": 0.8669873623688563
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.02,
+        "rho0": 1.0,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6066666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.3933333333333333,
+        "path_length": 7.55940805956257,
+        "time_s": 9.41978021978022,
+        "spl": 0.5774135525029508
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.91,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.09,
+        "path_length": 7.55940805956257,
+        "time_s": 9.41978021978022,
+        "spl": 0.8661203287544262
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.05,
+        "rho0": 0.25,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6066666666666667,
+        "collision_rate": 0.006666666666666667,
+        "timeout_rate": 0.38666666666666666,
+        "path_length": 7.520885554957195,
+        "time_s": 9.973626373626374,
+        "spl": 0.5773976077208658
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.91,
+        "collision_rate": 0.01,
+        "timeout_rate": 0.08,
+        "path_length": 7.520885554957195,
+        "time_s": 9.973626373626374,
+        "spl": 0.8660964115812986
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.02,
+        "rho0": 0.5,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6066666666666667,
+        "collision_rate": 0.006666666666666667,
+        "timeout_rate": 0.38666666666666666,
+        "path_length": 7.522753438672471,
+        "time_s": 9.476923076923079,
+        "spl": 0.5778776900444517
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.91,
+        "collision_rate": 0.01,
+        "timeout_rate": 0.08,
+        "path_length": 7.522753438672471,
+        "time_s": 9.476923076923079,
+        "spl": 0.8668165350666776
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.01,
+        "rho0": 0.75,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6066666666666667,
+        "collision_rate": 0.013333333333333334,
+        "timeout_rate": 0.38,
+        "path_length": 7.5282051995902926,
+        "time_s": 9.373626373626374,
+        "spl": 0.5792775378220799
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.91,
+        "collision_rate": 0.01,
+        "timeout_rate": 0.08,
+        "path_length": 7.5282051995902926,
+        "time_s": 9.373626373626374,
+        "spl": 0.8689163067331198
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.02,
+        "timeout_rate": 0.98,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.02,
+        "rho0": 0.25,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6066666666666667,
+        "collision_rate": 0.04,
+        "timeout_rate": 0.35333333333333333,
+        "path_length": 7.527743283457936,
+        "time_s": 9.780219780219781,
+        "spl": 0.5796999171452961
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.91,
+        "collision_rate": 0.02,
+        "timeout_rate": 0.07,
+        "path_length": 7.527743283457936,
+        "time_s": 9.780219780219781,
+        "spl": 0.8695498757179445
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.08,
+        "timeout_rate": 0.92,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.05,
+        "rho0": 0.5,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4,
+        "path_length": 7.56612542509322,
+        "time_s": 9.584444444444445,
+        "spl": 0.5688110362431733
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.1,
+        "path_length": 7.56612542509322,
+        "time_s": 9.584444444444445,
+        "spl": 0.85321655436476
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.05,
+        "rho0": 0.5,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4,
+        "path_length": 7.571481291252329,
+        "time_s": 9.648888888888889,
+        "spl": 0.5686804084439195
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.1,
+        "path_length": 7.571481291252329,
+        "time_s": 9.648888888888889,
+        "spl": 0.8530206126658791
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.05,
+        "rho0": 0.75,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4,
+        "path_length": 7.59836408054746,
+        "time_s": 9.613333333333333,
+        "spl": 0.5670796802832463
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.1,
+        "path_length": 7.59836408054746,
+        "time_s": 9.613333333333333,
+        "spl": 0.8506195204248693
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.05,
+        "rho0": 1.0,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4,
+        "path_length": 7.603912163546338,
+        "time_s": 9.577777777777778,
+        "spl": 0.5670750439322669
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.1,
+        "path_length": 7.603912163546338,
+        "time_s": 9.577777777777778,
+        "spl": 0.8506125658984004
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.05,
+        "rho0": 1.0,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4,
+        "path_length": 7.6068115545179795,
+        "time_s": 9.64,
+        "spl": 0.5667067072651111
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.1,
+        "path_length": 7.6068115545179795,
+        "time_s": 9.64,
+        "spl": 0.8500600608976666
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.05,
+        "rho0": 0.75,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4,
+        "path_length": 7.607697805945688,
+        "time_s": 9.722222222222221,
+        "spl": 0.5668674544707074
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.1,
+        "path_length": 7.607697805945688,
+        "time_s": 9.722222222222221,
+        "spl": 0.8503011817060613
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.01,
+        "rho0": 1.0,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.02,
+        "timeout_rate": 0.38,
+        "path_length": 7.491618017835834,
+        "time_s": 9.262222222222224,
+        "spl": 0.5730122259135529
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.02,
+        "timeout_rate": 0.08,
+        "path_length": 7.491618017835834,
+        "time_s": 9.262222222222224,
+        "spl": 0.8595183388703294
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.02,
+        "timeout_rate": 0.98,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.01,
+        "rho0": 0.5,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.03333333333333333,
+        "timeout_rate": 0.36666666666666664,
+        "path_length": 7.537992740827071,
+        "time_s": 9.437777777777779,
+        "spl": 0.5745145984659488
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.01,
+        "timeout_rate": 0.09,
+        "path_length": 7.537992740827071,
+        "time_s": 9.437777777777779,
+        "spl": 0.8617718976989229
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.08,
+        "timeout_rate": 0.92,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.01,
+        "rho0": 0.5,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.6,
+        "collision_rate": 0.04,
+        "timeout_rate": 0.36,
+        "path_length": 7.461997054576269,
+        "time_s": 9.373333333333335,
+        "spl": 0.5741668909874837
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.9,
+        "collision_rate": 0.02,
+        "timeout_rate": 0.08,
+        "path_length": 7.461997054576269,
+        "time_s": 9.373333333333335,
+        "spl": 0.8612503364812256
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.08,
+        "timeout_rate": 0.92,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.1,
+        "rho0": 0.5,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5933333333333334,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4066666666666667,
+        "path_length": 7.599947360944314,
+        "time_s": 9.764044943820226,
+        "spl": 0.561630327984628
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.89,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.11,
+        "path_length": 7.599947360944314,
+        "time_s": 9.764044943820226,
+        "spl": 0.842445491976942
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.1,
+        "rho0": 0.5,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5933333333333334,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4066666666666667,
+        "path_length": 7.601318212420813,
+        "time_s": 9.761797752808992,
+        "spl": 0.5613359385960952
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.89,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.11,
+        "path_length": 7.601318212420813,
+        "time_s": 9.761797752808992,
+        "spl": 0.8420039078941426
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.02,
+        "rho0": 0.25,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5933333333333334,
+        "collision_rate": 0.08,
+        "timeout_rate": 0.32666666666666666,
+        "path_length": 7.449577935957931,
+        "time_s": 9.820224719101125,
+        "spl": 0.5673825162177721
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.89,
+        "collision_rate": 0.04,
+        "timeout_rate": 0.07,
+        "path_length": 7.449577935957931,
+        "time_s": 9.820224719101125,
+        "spl": 0.8510737743266583
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.16,
+        "timeout_rate": 0.84,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.1,
+        "rho0": 1.0,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5866666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.41333333333333333,
+        "path_length": 7.647802790557095,
+        "time_s": 9.64318181818182,
+        "spl": 0.5527160486125503
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.88,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.12,
+        "path_length": 7.647802790557095,
+        "time_s": 9.64318181818182,
+        "spl": 0.8290740729188254
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.1,
+        "rho0": 1.0,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5866666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.41333333333333333,
+        "path_length": 7.64813921432347,
+        "time_s": 9.627272727272727,
+        "spl": 0.5523201053873468
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.88,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.12,
+        "path_length": 7.64813921432347,
+        "time_s": 9.627272727272727,
+        "spl": 0.8284801580810202
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.1,
+        "rho0": 0.75,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5866666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.41333333333333333,
+        "path_length": 7.660608330077887,
+        "time_s": 9.722727272727274,
+        "spl": 0.5524137932270168
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.88,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.12,
+        "path_length": 7.660608330077887,
+        "time_s": 9.722727272727274,
+        "spl": 0.8286206898405253
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.005,
+        "rho0": 1.0,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5866666666666667,
+        "collision_rate": 0.08,
+        "timeout_rate": 0.3333333333333333,
+        "path_length": 7.463399779950694,
+        "time_s": 9.347727272727274,
+        "spl": 0.5631817482262877
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.88,
+        "collision_rate": 0.05,
+        "timeout_rate": 0.07,
+        "path_length": 7.463399779950694,
+        "time_s": 9.347727272727274,
+        "spl": 0.8447726223394316
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.14,
+        "timeout_rate": 0.86,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.01,
+        "rho0": 0.25,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5866666666666667,
+        "collision_rate": 0.13333333333333333,
+        "timeout_rate": 0.28,
+        "path_length": 7.440022571746862,
+        "time_s": 9.388636363636364,
+        "spl": 0.564609581202187
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.88,
+        "collision_rate": 0.07,
+        "timeout_rate": 0.05,
+        "path_length": 7.440022571746862,
+        "time_s": 9.388636363636364,
+        "spl": 0.8469143718032806
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.26,
+        "timeout_rate": 0.74,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.01,
+        "rho0": 0.25,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5866666666666667,
+        "collision_rate": 0.14666666666666667,
+        "timeout_rate": 0.26666666666666666,
+        "path_length": 7.450035165744006,
+        "time_s": 9.55,
+        "spl": 0.5631668855160924
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.88,
+        "collision_rate": 0.08,
+        "timeout_rate": 0.04,
+        "path_length": 7.450035165744006,
+        "time_s": 9.55,
+        "spl": 0.8447503282741384
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.28,
+        "timeout_rate": 0.72,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.1,
+        "rho0": 0.75,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.58,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.42,
+        "path_length": 7.61005577029149,
+        "time_s": 9.583908045977012,
+        "spl": 0.5492571831974599
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.87,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.13,
+        "path_length": 7.61005577029149,
+        "time_s": 9.583908045977012,
+        "spl": 0.8238857747961896
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.005,
+        "rho0": 0.75,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5733333333333334,
+        "collision_rate": 0.12,
+        "timeout_rate": 0.30666666666666664,
+        "path_length": 7.457627374818498,
+        "time_s": 9.346511627906978,
+        "spl": 0.5515204244193415
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.86,
+        "collision_rate": 0.09,
+        "timeout_rate": 0.05,
+        "path_length": 7.457627374818498,
+        "time_s": 9.346511627906978,
+        "spl": 0.8272806366290122
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.18,
+        "timeout_rate": 0.82,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.005,
+        "rho0": 1.0,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5733333333333334,
+        "collision_rate": 0.14666666666666667,
+        "timeout_rate": 0.28,
+        "path_length": 7.459965473743244,
+        "time_s": 9.232558139534884,
+        "spl": 0.5513913337341596
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.86,
+        "collision_rate": 0.09,
+        "timeout_rate": 0.05,
+        "path_length": 7.459965473743244,
+        "time_s": 9.232558139534884,
+        "spl": 0.8270870006012396
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.26,
+        "timeout_rate": 0.74,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.25,
+        "rho0": 0.5,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5666666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.43333333333333335,
+        "path_length": 7.643966285441919,
+        "time_s": 10.044705882352941,
+        "spl": 0.5361880051165228
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.85,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.15,
+        "path_length": 7.643966285441919,
+        "time_s": 10.044705882352941,
+        "spl": 0.8042820076747843
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.25,
+        "rho0": 0.5,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5666666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.43333333333333335,
+        "path_length": 7.662716116570538,
+        "time_s": 10.03058823529412,
+        "spl": 0.5352589961109558
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.85,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.15,
+        "path_length": 7.662716116570538,
+        "time_s": 10.03058823529412,
+        "spl": 0.8028884941664337
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.005,
+        "rho0": 0.5,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5666666666666667,
+        "collision_rate": 0.14666666666666667,
+        "timeout_rate": 0.2866666666666667,
+        "path_length": 7.43097593662234,
+        "time_s": 9.082352941176472,
+        "spl": 0.5477286462812048
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.85,
+        "collision_rate": 0.11,
+        "timeout_rate": 0.04,
+        "path_length": 7.43097593662234,
+        "time_s": 9.082352941176472,
+        "spl": 0.8215929694218072
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.22,
+        "timeout_rate": 0.78,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.005,
+        "rho0": 0.5,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5666666666666667,
+        "collision_rate": 0.16666666666666666,
+        "timeout_rate": 0.26666666666666666,
+        "path_length": 7.455868468240262,
+        "time_s": 9.27294117647059,
+        "spl": 0.5460949339001793
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.85,
+        "collision_rate": 0.11,
+        "timeout_rate": 0.04,
+        "path_length": 7.455868468240262,
+        "time_s": 9.27294117647059,
+        "spl": 0.8191424008502688
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.28,
+        "timeout_rate": 0.72,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.005,
+        "rho0": 0.75,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5533333333333333,
+        "collision_rate": 0.16,
+        "timeout_rate": 0.2866666666666667,
+        "path_length": 7.39146293055456,
+        "time_s": 9.007228915662651,
+        "spl": 0.5343055404755468
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.83,
+        "collision_rate": 0.11,
+        "timeout_rate": 0.06,
+        "path_length": 7.39146293055456,
+        "time_s": 9.007228915662651,
+        "spl": 0.8014583107133201
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.26,
+        "timeout_rate": 0.74,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.5,
+        "rho0": 0.5,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5466666666666666,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4533333333333333,
+        "path_length": 7.7162100431741925,
+        "time_s": 10.178048780487806,
+        "spl": 0.516048062092573
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.82,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.18,
+        "path_length": 7.7162100431741925,
+        "time_s": 10.178048780487806,
+        "spl": 0.7740720931388596
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.25,
+        "rho0": 0.75,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5466666666666666,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4533333333333333,
+        "path_length": 7.755940591134659,
+        "time_s": 9.670731707317074,
+        "spl": 0.5141670291483037
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.82,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.18,
+        "path_length": 7.755940591134659,
+        "time_s": 9.670731707317074,
+        "spl": 0.7712505437224556
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.5,
+        "rho0": 0.5,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5466666666666666,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4533333333333333,
+        "path_length": 7.781263928687472,
+        "time_s": 10.602439024390245,
+        "spl": 0.5130203203829219
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.82,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.18,
+        "path_length": 7.781263928687472,
+        "time_s": 10.602439024390245,
+        "spl": 0.7695304805743828
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.25,
+        "rho0": 0.75,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.54,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.46,
+        "path_length": 7.674528207237994,
+        "time_s": 9.627160493827162,
+        "spl": 0.5094154815699742
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.81,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.19,
+        "path_length": 7.674528207237994,
+        "time_s": 9.627160493827162,
+        "spl": 0.7641232223549611
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.25,
+        "rho0": 1.0,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5266666666666666,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.47333333333333333,
+        "path_length": 7.734914597602893,
+        "time_s": 9.536708860759491,
+        "spl": 0.4938366173007961
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.79,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.21,
+        "path_length": 7.734914597602893,
+        "time_s": 9.536708860759491,
+        "spl": 0.7407549259511942
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.25,
+        "rho0": 1.0,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.52,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.48,
+        "path_length": 7.715675498224453,
+        "time_s": 9.45897435897436,
+        "spl": 0.48800806707552125
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.78,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.22,
+        "path_length": 7.715675498224453,
+        "time_s": 9.45897435897436,
+        "spl": 0.7320121006132819
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.5,
+        "rho0": 0.75,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.52,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.48,
+        "path_length": 7.739488393657839,
+        "time_s": 9.705128205128204,
+        "spl": 0.4879684642426436
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.78,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.22,
+        "path_length": 7.739488393657839,
+        "time_s": 9.705128205128204,
+        "spl": 0.7319526963639656
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.5,
+        "rho0": 0.75,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.5133333333333333,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.4866666666666667,
+        "path_length": 7.769956194917189,
+        "time_s": 9.724675324675324,
+        "spl": 0.48236849972254675
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.77,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.23,
+        "path_length": 7.769956194917189,
+        "time_s": 9.724675324675324,
+        "spl": 0.7235527495838201
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.5,
+        "rho0": 1.0,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.48,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.52,
+        "path_length": 7.740562277004944,
+        "time_s": 9.66388888888889,
+        "spl": 0.44599823426091556
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.72,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.28,
+        "path_length": 7.740562277004944,
+        "time_s": 9.66388888888889,
+        "spl": 0.6689973513913734
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.005,
+        "rho0": 0.25,
+        "k_omega": 2.5
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.48,
+        "collision_rate": 0.26,
+        "timeout_rate": 0.26,
+        "path_length": 7.179664145442814,
+        "time_s": 8.544444444444444,
+        "spl": 0.4693753927793695
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.72,
+        "collision_rate": 0.25,
+        "timeout_rate": 0.03,
+        "path_length": 7.179664145442814,
+        "time_s": 8.544444444444444,
+        "spl": 0.7040630891690544
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.28,
+        "timeout_rate": 0.72,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.005,
+        "rho0": 0.25,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.47333333333333333,
+        "collision_rate": 0.29333333333333333,
+        "timeout_rate": 0.23333333333333334,
+        "path_length": 7.192694744307945,
+        "time_s": 8.664788732394367,
+        "spl": 0.4614369594059111
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.71,
+        "collision_rate": 0.25,
+        "timeout_rate": 0.04,
+        "path_length": 7.192694744307945,
+        "time_s": 8.664788732394367,
+        "spl": 0.6921554391088668
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.38,
+        "timeout_rate": 0.62,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    },
+    {
+      "params": {
+        "eta": 0.5,
+        "rho0": 1.0,
+        "k_omega": 5.0
+      },
+      "all": {
+        "n": 150,
+        "success_rate": 0.4666666666666667,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.5333333333333333,
+        "path_length": 7.723332390034657,
+        "time_s": 9.422857142857143,
+        "spl": 0.4352316232049905
+      },
+      "random": {
+        "n": 100,
+        "success_rate": 0.7,
+        "collision_rate": 0.0,
+        "timeout_rate": 0.3,
+        "path_length": 7.723332390034657,
+        "time_s": 9.422857142857143,
+        "spl": 0.6528474348074859
+      },
+      "trap": {
+        "n": 50,
+        "success_rate": 0.0,
+        "collision_rate": 0.0,
+        "timeout_rate": 1.0,
+        "path_length": NaN,
+        "time_s": NaN,
+        "spl": 0.0
+      }
+    }
+  ]
+}
